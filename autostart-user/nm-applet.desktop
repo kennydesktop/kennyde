@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Network
+Comment=Network tray icon, as a modern tray icon so it shows in Cairo-Tray (KennyDE)
+Exec=nm-applet --indicator
+TryExec=nm-applet
+NotShowIn=KDE;GNOME;
+X-GNOME-Autostart-enabled=true

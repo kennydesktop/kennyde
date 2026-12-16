@@ -1,0 +1,31 @@
+# Maintainer: Jeff Peterson (snekiepete)
+pkgname=kennyde
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="KennyDE desktop session: Openbox + Cairo-Dock + Kenny Glow + Desktop Preferences"
+arch=('any')
+url="https://github.com/snekiepete/kennyde"
+license=('GPL-3.0-or-later')
+depends=('openbox' 'cairo-dock' 'cairo-dock-plug-ins' 'xfce4-settings' 'python' 'procps-ng' 'sh')
+optdepends=('picom: compositor (shadows, transparency, rounded corners)'
+            'xfce4-power-manager: battery, brightness keys, lid and sleep'
+            'polkit-gnome: password prompts for admin actions'
+            'network-manager-applet: network tray icon'
+            'flameshot: screenshots'
+            'arch-update: update notifier in the tray'
+            'desktop-preferences: KennyDE control center')
+makedepends=('git')
+_repo=/storage/GitHub/kennyde
+source=("kennyde::git+file://${_repo}#branch=main")
+sha256sums=('SKIP')
+backup=()
+
+pkgver() {
+  cd kennyde
+  printf "0.1.0.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+package() {
+  cd kennyde
+  make DESTDIR="$pkgdir" PREFIX=/usr install
+}

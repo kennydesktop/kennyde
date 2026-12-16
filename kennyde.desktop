@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=KennyDE
+Comment=Openbox with Cairo-Dock, Kenny Glow and Desktop Preferences
+Exec=kennyde-session
+TryExec=kennyde-session
+Type=Application
+DesktopNames=KennyDE

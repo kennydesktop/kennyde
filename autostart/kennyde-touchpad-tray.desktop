@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Touchpad Tray
+Comment=Started by KennyDE
+Exec=touchpad-tray
+TryExec=touchpad-tray
+OnlyShowIn=KennyDE;

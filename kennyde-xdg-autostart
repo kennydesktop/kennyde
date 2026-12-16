@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""KennyDE XDG autostart runner.
+
+Starts the programs listed as .desktop files in the XDG autostart folders
+(freedesktop.org Desktop Application Autostart Specification):
+
+  ~/.config/autostart/            your own entries; a file here with the same
+                                  name as a system one replaces it
+  $XDG_CONFIG_DIRS/autostart/     system entries (default /etc/xdg/autostart)
+
+An entry is skipped when it has Hidden=true or X-GNOME-Autostart-enabled=false,
+when OnlyShowIn/NotShowIn rule out the current desktop ($XDG_CURRENT_DESKTOP),
+when its TryExec program isn't installed, when it needs a terminal, or when it
+would start something KennyDE's core already started ($KENNYDE_CORE) or that is
+already running. Each program starts only once, even if several entries list it.
+
+  kennyde-xdg-autostart            start them
+  kennyde-xdg-autostart --list     show what would start or be skipped, and why
+
+License: GPL-3.0-or-later
+"""
+
+import configparser
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+
+
+def autostart_dirs():
+    home = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    dirs = [os.path.join(home, "autostart")]
+    for d in (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":"):
+        if d:
+            dirs.append(os.path.join(d, "autostart"))
+    return dirs
+
+
+def entries():
+    """name -> path, earlier (user) folders winning over later (system) ones."""
+    found = {}
+    for d in autostart_dirs():
+        if not os.path.isdir(d):
+            continue
+        for name in sorted(os.listdir(d)):
+            if name.endswith(".desktop") and name not in found:
+                found[name] = os.path.join(d, name)
+    return found
+
+
+def read_entry(path):
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(path, encoding="utf-8")
+        return dict(cp["Desktop Entry"])
+    except (configparser.Error, KeyError, UnicodeDecodeError):
+        return None
+
+
+def split_list(v):
+    return [x for x in (v or "").split(";") if x]
+
+
+def is_true(v):
+    return (v or "").strip().lower() == "true"
+
+
+def clean_exec(cmd):
+    """Drop the field codes (%f, %U, ...) the spec allows in Exec."""
+    out = []
+    for arg in shlex.split(cmd):
+        if len(arg) == 2 and arg[0] == "%":
+            continue
+        out.append(arg.replace("%%", "%"))
+    return out
+
+
+def running(prog):
+    return subprocess.run(["pgrep", "-x", os.path.basename(prog)[:15]],
+                          capture_output=True).returncode == 0
+
+
+def plan():
+    desktops = [d for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if d]
+    core = set(os.environ.get("KENNYDE_CORE", "").split())
+    started = set()
+    result = []   # (name, argv or None, reason)
+    for name, path in entries().items():
+        e = read_entry(path)
+        if e is None:
+            result.append((name, None, "unreadable")); continue
+        if is_true(e.get("Hidden")):
+            result.append((name, None, "turned off (Hidden=true)")); continue
+        if e.get("X-GNOME-Autostart-enabled", "").strip().lower() == "false":
+            result.append((name, None, "turned off (X-GNOME-Autostart-enabled=false)")); continue
+        only, nots = split_list(e.get("OnlyShowIn")), split_list(e.get("NotShowIn"))
+        if only and not set(only) & set(desktops):
+            result.append((name, None, "only for " + ", ".join(only))); continue
+        if set(nots) & set(desktops):
+            result.append((name, None, "not for " + ", ".join(nots))); continue
+        try_exec = e.get("TryExec", "").strip()
+        if try_exec and not (shutil.which(try_exec) or os.access(try_exec, os.X_OK)):
+            result.append((name, None, f"{try_exec} not installed")); continue
+        if is_true(e.get("Terminal")):
+            result.append((name, None, "needs a terminal")); continue
+        cmd = e.get("Exec", "").strip()
+        if not cmd:
+            result.append((name, None, "no Exec line")); continue
+        try:
+            argv = clean_exec(cmd)
+        except ValueError:
+            result.append((name, None, "can't read Exec line")); continue
+        prog = os.path.basename(argv[0])
+        if not shutil.which(argv[0]) and not os.access(argv[0], os.X_OK):
+            result.append((name, None, f"{argv[0]} not installed")); continue
+        if prog in core:
+            result.append((name, None, f"{prog} is started by the KennyDE core")); continue
+        if prog in started:
+            result.append((name, None, f"{prog} already started by another entry")); continue
+        if running(prog):
+            result.append((name, None, f"{prog} already running")); continue
+        started.add(prog)
+        result.append((name, argv, e.get("Path", "").strip() or None))
+    return result
+
+
+def main():
+    listing = "--list" in sys.argv[1:]
+    for name, argv, extra in plan():
+        if argv is None:
+            if listing:
+                print(f"  skip   {name:40s} {extra}")
+            continue
+        if listing:
+            print(f"  start  {name:40s} {' '.join(argv)}")
+            continue
+        try:
+            subprocess.Popen(argv, cwd=extra if extra and os.path.isdir(extra) else None,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except OSError as err:
+            print(f"kennyde: couldn't start {name}: {err}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

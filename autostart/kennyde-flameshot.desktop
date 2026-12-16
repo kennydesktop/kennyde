@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Flameshot
+Comment=Started by KennyDE
+Exec=flameshot
+TryExec=flameshot
+OnlyShowIn=KennyDE;

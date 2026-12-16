@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Power Manager
+Comment=Started by KennyDE
+Exec=xfce4-power-manager
+TryExec=xfce4-power-manager
+OnlyShowIn=KennyDE;

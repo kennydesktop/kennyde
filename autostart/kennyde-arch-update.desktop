@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Arch-Update tray
+Comment=Started by KennyDE
+Exec=arch-update --tray
+TryExec=arch-update
+OnlyShowIn=KennyDE;

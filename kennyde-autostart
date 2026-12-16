@@ -1,0 +1,85 @@
+#!/bin/sh
+# KennyDE startup: run by Openbox once it is up.
+#  1. the KennyDE core, in order (settings daemon, polkit agent, compositor, tray
+#     watcher, dock), as set in ~/.config/kennyde/session.conf
+#  2. then everything in the XDG autostart folders (~/.config/autostart and
+#     /etc/xdg/autostart), via kennyde-xdg-autostart
+#   KENNYDE_DRYRUN=1 kennyde-autostart   prints what it would start, starts nothing.
+# License: GPL-3.0-or-later
+
+KENNYDE_DATADIR="@DATADIR@"
+KENNYDE_LIBDIR="@LIBDIR@"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/kennyde/session.conf"
+
+# defaults (session.conf overrides them)
+SETTINGS_DAEMON="xfsettingsd"
+POLKIT_AGENT="auto"
+COMPOSITOR="picom"
+PICOM_ARGS=""
+TRAY_WATCHER="auto"
+DOCK="cairo-dock -o"
+USER_AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/kennyde/autostart.sh"
+
+[ -f "$KENNYDE_DATADIR/session.conf" ] && . "$KENNYDE_DATADIR/session.conf"
+[ -f "$CONF" ] && . "$CONF"
+
+CORE=""
+run() {   # run "command with args" in the background, if its program exists
+    [ -n "$1" ] || return 0
+    prog=${1%% *}
+    CORE="$CORE ${prog##*/}"
+    if ! command -v "$prog" >/dev/null 2>&1 && [ ! -x "$prog" ]; then
+        echo "kennyde: skipping '$1' (not installed)" >&2
+        return 0
+    fi
+    if [ -n "$KENNYDE_DRYRUN" ]; then echo "start: $1"; return 0; fi
+    sh -c "$1" >/dev/null 2>&1 &
+}
+
+first_existing() {
+    for f in "$@"; do [ -x "$f" ] && { echo "$f"; return; }; done
+}
+
+run "$SETTINGS_DAEMON"
+
+if [ "$POLKIT_AGENT" = "auto" ]; then
+    POLKIT_AGENT=$(first_existing \
+        /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 \
+        /usr/libexec/polkit-gnome-authentication-agent-1 \
+        /usr/lib/polkit-1-gnome/polkit-gnome-authentication-agent-1)
+fi
+run "$POLKIT_AGENT"
+
+case "$COMPOSITOR" in
+    picom)
+        # no picom.conf yet? use the settings KennyDE always started with
+        PICONF="${XDG_CONFIG_HOME:-$HOME/.config}/picom/picom.conf"
+        [ -z "$PICOM_ARGS" ] && [ ! -f "$PICONF" ] && [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/picom.conf" ] \
+            && PICOM_ARGS="--backend glx --vsync"
+        run "picom -b $PICOM_ARGS" ;;
+    none|"") ;;
+    *) run "$COMPOSITOR" ;;
+esac
+
+if [ "$TRAY_WATCHER" = "auto" ]; then
+    TRAY_WATCHER=$(first_existing /usr/lib/cairo-dock/cairo-tray-watcher /usr/libexec/cairo-dock/cairo-tray-watcher)
+fi
+run "$TRAY_WATCHER"
+[ -n "$KENNYDE_DRYRUN" ] || sleep 1
+
+run "$DOCK"
+[ -n "$KENNYDE_DRYRUN" ] || sleep 3
+
+# everything else: XDG autostart entries (tray apps, power manager, ...)
+export KENNYDE_CORE="$CORE"
+if [ -n "$KENNYDE_DRYRUN" ]; then
+    echo "XDG autostart:"
+    "$KENNYDE_LIBDIR/kennyde-xdg-autostart" --list
+else
+    "$KENNYDE_LIBDIR/kennyde-xdg-autostart"
+fi
+
+# anything else the user wants at login
+if [ -f "$USER_AUTOSTART" ]; then
+    if [ -n "$KENNYDE_DRYRUN" ]; then echo "start: $USER_AUTOSTART"; else sh "$USER_AUTOSTART" & fi
+fi
