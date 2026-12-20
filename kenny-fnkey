@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# kenny-fnkey: what the laptop's Fn keys do in KennyDE (bound in Openbox's rc.xml).
+#   mute       F1   speaker mute on/off (the volume tray's on-screen display shows it)
+#   aura       F4   next keyboard lighting effect (asusctl)
+#   profile    F5   next performance profile: Quiet / Balanced / Performance (asusctl), with a notification
+#   touchpad   F10  touchpad on/off
+#   sleep      F11  suspend
+#   airplane   Super+F12  Wi-Fi and Bluetooth off / on
+try() { for c in "$@"; do sh -c "$c" >/dev/null 2>&1 && return 0; done; return 1; }
+notify() { command -v notify-send >/dev/null && notify-send -a "KennyDE" -t 1500 \
+  -h string:x-canonical-private-synchronous:kenny-fnkey -i "$1" "$2" "$3"; }
+case "${1:-}" in
+  mute)
+    try "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" "pactl set-sink-mute @DEFAULT_SINK@ toggle" ;;
+  aura)
+    # asusctl's command has changed between versions; try the newer forms first
+    try "asusctl aura effect --next-mode" "asusctl aura --next-mode" "asusctl led-mode -n" ;;
+  profile)
+    try "asusctl profile next" "asusctl profile -n"
+    p=$(asusctl profile get 2>/dev/null || asusctl profile -p 2>/dev/null)
+    p=$(printf '%s\n' "$p" | grep -oiE 'quiet|balanced|performance|low ?power' | head -1)
+    notify rog-control-center "Performance profile" "${p:-changed}" ;;
+  touchpad)
+    # let the touchpad tray do it (it knows about the mouse rule and shows the state): find the
+    # running tray's script and, if it understands SIGUSR1, signal it; otherwise switch directly
+    tray=$(pgrep -af '[t]ouchpad-tray' | awk '{for (i = 2; i <= NF; i++) if ($i ~ /touchpad-tray$/) {print $i; exit}}')
+    if [ -n "$tray" ] && grep -q SIGUSR1 "$tray" 2>/dev/null; then
+      pkill -USR1 -f '[t]ouchpad-tray'
+    else
+      id=$(xinput list --name-only | sed 's/^[^A-Za-z0-9]*//' | grep -iE 'touchpad' | head -1)
+      [ -n "$id" ] || exit 0
+      on=$(xinput list-props "$id" | awk -F: '/Device Enabled/ {gsub(/[ \t]/,"",$2); print $2}')
+      if [ "$on" = "1" ]; then xinput disable "$id"; else xinput enable "$id"; fi
+    fi ;;
+  sleep)
+    systemctl suspend ;;
+  airplane)
+    # any radio on -> all off; all off -> all on
+    if rfkill list 2>/dev/null | grep -q 'Soft blocked: no'; then
+      rfkill block all 2>/dev/null || { nmcli radio all off; bluetoothctl power off >/dev/null; }
+      notify airplane-mode "Airplane mode on" "Wi-Fi and Bluetooth are off"
+    else
+      rfkill unblock all 2>/dev/null || { nmcli radio all on; bluetoothctl power on >/dev/null; }
+      notify network-wireless "Airplane mode off" "Wi-Fi and Bluetooth are back on"
+    fi ;;
+  *) echo "usage: kenny-fnkey mute|aura|profile|touchpad|sleep|airplane" >&2; exit 2 ;;
+esac

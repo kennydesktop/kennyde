@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# kenny-millennium-refresh: re-copy Millennium's 64-bit Steam hooks after the millennium package
+# updates (pacman hook), so Steam keeps loading it. The 32-bit hook is a link and needs nothing.
+#   ubuntu12_64/libXtst.so.6           <- /usr/lib/millennium/libmillennium_bootstrap_hhx64.so
+#   ubuntu12_64/libmillennium_hhx64.so <- /usr/lib/millennium/libmillennium_hhx64.so
+#   ubuntu12_32/libXtst.so.6           -> /usr/lib/millennium/libmillennium_bootstrap_x86.so (link)
+set -u
+L=/usr/lib/millennium
+for steam in /home/*/.steam/steam; do
+  [ -d "$steam/ubuntu12_64" ] || continue
+  owner=$(stat -c %U "$steam/ubuntu12_64")
+  for pair in "libmillennium_bootstrap_hhx64.so:ubuntu12_64/libXtst.so.6" "libmillennium_hhx64.so:ubuntu12_64/libmillennium_hhx64.so"; do
+    src="$L/${pair%%:*}"; dst="$steam/${pair#*:}"
+    [ -f "$src" ] || continue
+    cmp -s "$src" "$dst" 2>/dev/null && continue
+    install -o "$owner" -g "$(id -gn "$owner")" -m755 "$src" "$dst" && echo "millennium: refreshed $dst"
+  done
+  link="$steam/ubuntu12_32/libXtst.so.6"
+  if [ -d "$steam/ubuntu12_32" ] && [ "$(readlink "$link")" != "$L/libmillennium_bootstrap_x86.so" ]; then
+    ln -sfn "$L/libmillennium_bootstrap_x86.so" "$link" && chown -h "$owner" "$link" && echo "millennium: relinked $link"
+  fi
+done
+exit 0
