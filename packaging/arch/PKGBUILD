@@ -15,7 +15,7 @@ optdepends=('picom: compositor (shadows, transparency, rounded corners)'
             'arch-update: update notifier in the tray'
             'desktop-preferences: KennyDE control center')
 makedepends=('git')
-_repo=/storage/GitHub/kennyde
+_repo=/data/GitHub/kennyde
 source=("kennyde::git+file://${_repo}#branch=main")
 sha256sums=('SKIP')
 backup=()

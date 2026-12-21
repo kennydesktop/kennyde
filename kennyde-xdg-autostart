@@ -82,6 +82,9 @@ def running(prog):
                           capture_output=True).returncode == 0
 
 
+WRAPPERS = {"sh", "bash", "dash", "zsh", "env"}
+
+
 def plan():
     desktops = [d for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if d]
     core = set(os.environ.get("KENNYDE_CORE", "").split())
@@ -115,13 +118,17 @@ def plan():
         prog = os.path.basename(argv[0])
         if not shutil.which(argv[0]) and not os.access(argv[0], os.X_OK):
             result.append((name, None, f"{argv[0]} not installed")); continue
-        if prog in core:
+        # a shell or env wrapper ("sh -c ...") says nothing about what it starts:
+        # compare the whole command, and don't ask whether "sh" is running
+        wrapper = prog in WRAPPERS
+        key = " ".join(argv) if wrapper else prog
+        if not wrapper and prog in core:
             result.append((name, None, f"{prog} is started by the KennyDE core")); continue
-        if prog in started:
-            result.append((name, None, f"{prog} already started by another entry")); continue
-        if running(prog):
+        if key in started:
+            result.append((name, None, f"{prog if not wrapper else 'same command'} already started by another entry")); continue
+        if not wrapper and running(prog):
             result.append((name, None, f"{prog} already running")); continue
-        started.add(prog)
+        started.add(key)
         result.append((name, argv, e.get("Path", "").strip() or None))
     return result
 

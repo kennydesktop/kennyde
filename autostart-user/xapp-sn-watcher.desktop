@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=XApp StatusNotifier watcher (off in KennyDE)
+Comment=KennyDE uses Cairo-Tray's own watcher; a second one would compete for the tray
+Exec=/usr/lib/xapps/xapp-sn-watcher
+Hidden=true
