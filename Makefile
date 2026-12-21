@@ -25,3 +25,18 @@ uninstall:
 	      $(DESTDIR)$(DATADIR)/session.conf $(DESTDIR)$(PREFIX)/share/xsessions/kennyde.desktop
 
 .PHONY: all install uninstall
+
+# --- KennyDE logo: app icon in every size + Slick Greeter session badge ---
+ICON_SIZES = 16 22 24 32 48 64 128 256 512
+
+install: install-art
+
+install-art:
+	for s in $(ICON_SIZES); do \
+		install -Dm644 data/icons/hicolor/$${s}x$${s}/apps/kennyde.png \
+			"$(DESTDIR)$(PREFIX)/share/icons/hicolor/$${s}x$${s}/apps/kennyde.png"; \
+	done
+	install -Dm644 data/slick-greeter/badges/kennyde.svg \
+		"$(DESTDIR)$(PREFIX)/share/slick-greeter/badges/kennyde.svg"
+
+.PHONY: install-art
