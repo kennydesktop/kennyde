@@ -43,14 +43,14 @@ SECTIONS = [
     ("settings", "Settings", "preferences-system",
      ["Desktop Preferences", "Power Manager", "Display", "Mouse and Touchpad", "Keyboard",
       "Advanced Network Configuration", "Notifications", "Online Accounts", "Passwords and Keys"]),
+    # virtual machines: menu entries named "VM: <name>" (kenny-vm makes them); hidden when there are none
+    ("vms", "VMs", "computer", ["VM: *"]),
 ]
 # sub-menus inside a section: section id -> [(sub id, menu name, icon, app names)]
 SUBMENUS = {
     "internet": [("remmina", "Remmina", "org.remmina.Remmina", ["Remmina", "KennyGentoo-PI*"])],
     "games": [("library", "Library", "kenny-games", [])],
     "office": [("libreoffice", "LibreOffice", "libreoffice-startcenter", ["LibreOffice*"])],
-    # virtual machines: menu entries named "VM: <name>" (kenny-vm makes them)
-    "system": [("vms", "VMs", "computer", ["VM: *"])],
 }
 # sub-menus filled by category: any app with this category (and no rule of its own) goes there
 SUBMENU_BY_CATEGORY = {"Game": ("games", "library")}
