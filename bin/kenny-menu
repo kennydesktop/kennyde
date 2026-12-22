@@ -49,6 +49,8 @@ SUBMENUS = {
     "internet": [("remmina", "Remmina", "org.remmina.Remmina", ["Remmina", "KennyGentoo-PI*"])],
     "games": [("library", "Library", "kenny-games", [])],
     "office": [("libreoffice", "LibreOffice", "libreoffice-startcenter", ["LibreOffice*"])],
+    # virtual machines: menu entries named "VM: <name>" (kenny-vm makes them)
+    "system": [("vms", "VMs", "computer", ["VM: *"])],
 }
 # sub-menus filled by category: any app with this category (and no rule of its own) goes there
 SUBMENU_BY_CATEGORY = {"Game": ("games", "library")}
