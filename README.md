@@ -84,7 +84,20 @@ KennyDE desktop on first login:
 Fonts: Inter (interface) and JetBrains Mono (monospace). Terminal: XTerm, styled by
 `/usr/share/kennyde/Xresources` (your `~/.Xresources` wins).
 
-## Install
+## Install on Arch Linux
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/kennydesktop/kennyde/main/install-kennyde.sh
+less install-kennyde.sh          # read it first
+bash install-kennyde.sh          # --minimal: no default apps; --rog: ASUS ROG extras
+```
+
+It builds the KennyDE packages that aren't in Arch's repos from their GitHub PKGBUILDs
+(Cairo-Dock plug-ins with Cairo-Tray, the Kenny Glow theme, KennyDE and its artwork,
+Desktop Preferences), installs KennyDE's default apps, and sets up LightDM if you have
+no login screen yet. Then pick **KennyDE** at the login screen.
+
+## Install from source
 
 ```sh
 make install          # PREFIX=/usr, SYSCONFDIR=/etc by default; DESTDIR for packaging
