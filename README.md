@@ -42,6 +42,12 @@ Ristretto (images), Master PDF Editor (PDF, Firefox if it isn't installed), mpv
 (video, music), Xarchiver (archives), LibreOffice (office files). Your own choices
 in `~/.config/mimeapps.list` always win.
 
+## Portals
+
+`/usr/share/xdg-desktop-portal/kennyde-portals.conf` picks the GTK portal for file
+dialogs, "open with", printing and settings in Flatpak apps and Firefox, and
+gnome-keyring for stored passwords.
+
 ## Install
 
 ```sh
