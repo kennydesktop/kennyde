@@ -59,8 +59,8 @@ KennyDE desktop on first login:
   have your own file in `~/.config`, which always wins.
 - `/usr/share/kennyde/cairo-dock/`: the KennyDE dock, copied to `~/.config/cairo-dock`
   on first login (Cairo-Dock doesn't read `/etc/xdg`).
-- `/usr/share/backgrounds/kennyde/`: the wallpaper. `~/.fehbg` (what `feh --bg-fill`
-  writes) replaces it.
+- The wallpaper (from [kennyde-artwork](https://github.com/kennydesktop/kennyde-artwork)).
+  `~/.fehbg` (what `feh --bg-fill` writes) replaces it.
 
 Fonts: Inter (interface) and JetBrains Mono (monospace). Terminal: XTerm, styled by
 `/usr/share/kennyde/Xresources` (your `~/.Xresources` wins).
@@ -72,6 +72,11 @@ make install          # PREFIX=/usr, SYSCONFDIR=/etc by default; DESTDIR for pac
 ```
 
 Arch: `packaging/arch/PKGBUILD`.
+
+## Artwork
+
+The logo, icons, login badge and wallpapers are in their own repo,
+[kennyde-artwork](https://github.com/kennydesktop/kennyde-artwork), under CC BY-SA 4.0.
 
 ## License
 

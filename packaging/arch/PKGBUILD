@@ -4,9 +4,9 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc="KennyDE desktop session: Openbox + Cairo-Dock + Kenny Glow + Desktop Preferences"
 arch=('any')
-url="https://github.com/snekiepete/kennyde"
+url="https://github.com/kennydesktop/kennyde"
 license=('GPL-3.0-or-later')
-depends=('openbox' 'cairo-dock' 'cairo-dock-plug-ins' 'xfce4-settings' 'python' 'procps-ng' 'sh')
+depends=('kennyde-artwork' 'openbox' 'cairo-dock' 'cairo-dock-plug-ins' 'xfce4-settings' 'python' 'procps-ng' 'sh')
 optdepends=('picom: compositor (shadows, transparency, rounded corners)'
             'xfce4-power-manager: battery, brightness keys, lid and sleep'
             'polkit-gnome: password prompts for admin actions'
