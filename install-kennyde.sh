@@ -8,9 +8,10 @@
 #   ./install-kennyde.sh            KennyDE with its default apps
 #   ./install-kennyde.sh --minimal  just the desktop (no browser, mail, office, media apps)
 #   ./install-kennyde.sh --rog      also the ASUS ROG extras (GPU tray, ROG keys)
+#   ./install-kennyde.sh --rebuild  build the KennyDE packages again even if installed (to update)
 set -euo pipefail
-MINIMAL=0; ROG=0
-for a in "$@"; do case "$a" in --minimal) MINIMAL=1 ;; --rog) ROG=1 ;; -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+MINIMAL=0; ROG=0; REBUILD=0
+for a in "$@"; do case "$a" in --minimal) MINIMAL=1 ;; --rog) ROG=1 ;; --rebuild) REBUILD=1 ;; -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
   *) echo "unknown option $a"; exit 2 ;; esac; done
 [ "$(id -u)" -ne 0 ] || { echo "Run this as your normal user, not root (it uses sudo where needed)."; exit 1; }
 command -v pacman >/dev/null || { echo "This installer is for Arch Linux."; exit 1; }
@@ -34,6 +35,9 @@ PKGS=(
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 for entry in "${PKGS[@]}"; do
   IFS='|' read -r name repo branch <<<"$entry"
+  if [ $REBUILD = 0 ] && pacman -Qq "$name" >/dev/null 2>&1; then
+    echo "$name is already installed (use --rebuild to build it again)"; continue
+  fi
   say "Building $name (github.com/$repo)"
   mkdir -p "$WORK/$name"
   curl -fsSL "https://raw.githubusercontent.com/$repo/$branch/packaging/arch/PKGBUILD" -o "$WORK/$name/PKGBUILD"
@@ -44,7 +48,7 @@ say "Installing KennyDE's desktop pieces"
 sudo pacman -S --needed --noconfirm \
   xorg-server networkmanager picom xfce4-power-manager polkit-gnome network-manager-applet flameshot feh xterm xorg-xrdb \
   xdg-desktop-portal-gtk upower libpulse wireplumber inter-font ttf-jetbrains-mono \
-  pcmanfm l3afpad xarchiver ristretto gtk-engine-murrine
+  pcmanfm l3afpad xarchiver ristretto
 if [ $MINIMAL = 0 ]; then
   say "Installing KennyDE's default apps"
   sudo pacman -S --needed --noconfirm firefox thunderbird mpv libreoffice-fresh
@@ -64,4 +68,4 @@ sudo systemctl enable NetworkManager.service 2>/dev/null || true
 say "KennyDE is installed"
 echo "Reboot (or log out) and pick KennyDE at the login screen."
 [ $ROG = 1 ] && echo "ROG keys: after your first KennyDE login, run: kennyde-keybinds /usr/share/kennyde-rog/kennyde-rog-keybinds.xml"
-echo "Optional extras: masterpdfeditor (AUR) for PDFs."
+echo "Optional extras from the AUR: masterpdfeditor (PDFs), gtk-engine-murrine (older GTK 2 apps)."
