@@ -62,7 +62,8 @@ KennyDE desktop on first login:
 - `/usr/share/backgrounds/kennyde/`: the wallpaper. `~/.fehbg` (what `feh --bg-fill`
   writes) replaces it.
 
-Fonts: Inter (interface) and JetBrains Mono (monospace).
+Fonts: Inter (interface) and JetBrains Mono (monospace). Terminal: XTerm, styled by
+`/usr/share/kennyde/Xresources` (your `~/.Xresources` wins).
 
 ## Install
 

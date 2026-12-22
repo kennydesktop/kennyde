@@ -13,7 +13,7 @@ Container=_MainDock_
 sep_display=
 
 #s[Default] Launcher's name:
-Name=Roxterm
+Name=XTerm
 
 #S+[Default] Image's name or path:
 Icon=
@@ -50,4 +50,4 @@ Order=4
 
 Icon Type=0
 Type=Application
-Origin=/usr/share/applications/roxterm.desktop
+Origin=/usr/share/applications/xterm.desktop

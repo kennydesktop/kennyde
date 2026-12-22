@@ -34,6 +34,7 @@ install:
 	cp -r defaults/xdg/. $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde/
 	cp -r defaults/cairo-dock/. $(DESTDIR)$(DATADIR)/cairo-dock/
 	install -m644 data/backgrounds/*.jpg $(DESTDIR)$(PREFIX)/share/backgrounds/kennyde/
+	install -Dm644 data/kennyde.Xresources $(DESTDIR)$(DATADIR)/Xresources
 	sed -i 's|@LIBDIR@|$(LIBDIR)|; s|@DATADIR@|$(DATADIR)|' \
 		$(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart \
 		$(DESTDIR)$(LIBDIR)/kennyde-wallpaper

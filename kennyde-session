@@ -42,6 +42,12 @@ if [ ! -e "$DOCK_DIR" ] && [ -d "$KENNYDE_DATADIR/cairo-dock/current_theme" ]; t
     cp "$KENNYDE_DATADIR/cairo-dock/cairo-dock-version" "$DOCK_DIR/.cairo-dock"
 fi
 
+# KennyDE's X resources (XTerm look), then yours again on top so yours always win
+if command -v xrdb >/dev/null 2>&1 && [ -f "$KENNYDE_DATADIR/Xresources" ]; then
+    xrdb -merge "$KENNYDE_DATADIR/Xresources"
+    [ -f "$HOME/.Xresources" ] && xrdb -merge "$HOME/.Xresources"
+fi
+
 # Let D-Bus/systemd-activated programs see this session's environment
 if command -v dbus-update-activation-environment >/dev/null 2>&1; then
     dbus-update-activation-environment --systemd DISPLAY XAUTHORITY \
