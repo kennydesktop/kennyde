@@ -34,6 +34,14 @@ Each program starts once, even if several entries list it.
 To see what would start, without starting anything:
 `KENNYDE_DRYRUN=1 /usr/lib/kennyde/kennyde-autostart`.
 
+## Default applications
+
+`/etc/xdg/kennyde-mimeapps.list` sets what opens what in a KennyDE session:
+PCManFM (folders), Firefox (web), Thunderbird (mail, calendar), l3afpad (text),
+Ristretto (images), Master PDF Editor (PDF, Firefox if it isn't installed), mpv
+(video, music), Xarchiver (archives), LibreOffice (office files). Your own choices
+in `~/.config/mimeapps.list` always win.
+
 ## Install
 
 ```sh

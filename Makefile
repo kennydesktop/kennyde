@@ -27,6 +27,7 @@ install:
 	install -m644 autostart/*.desktop $(DESTDIR)$(SYSCONFDIR)/xdg/autostart/
 	install -m644 autostart-user/*.desktop $(DESTDIR)$(DATADIR)/autostart-user/
 	install -Dm644 kennyde.desktop    $(DESTDIR)$(PREFIX)/share/xsessions/kennyde.desktop
+	install -Dm644 data/kennyde-mimeapps.list $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde-mimeapps.list
 	sed -i 's|@LIBDIR@|$(LIBDIR)|; s|@DATADIR@|$(DATADIR)|' \
 		$(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart
 	sed -i 's|@LIBDIR@|$(LIBDIR)|g; s|@POLKIT_AGENT@|$(POLKIT_AGENT)|g; s|@TRAY_WATCHER@|$(TRAY_WATCHER)|g' \
@@ -35,6 +36,7 @@ install:
 
 uninstall:
 	rm -f $(DESTDIR)$(SYSCONFDIR)/xdg/autostart/kennyde-*.desktop $(DESTDIR)$(LIBDIR)/kennyde-xdg-autostart
+	rm -f $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde-mimeapps.list
 	rm -rf $(DESTDIR)$(DATADIR)/autostart-user
 	rm -f $(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart \
 	      $(DESTDIR)$(LIBDIR)/kennyde-compositor $(DESTDIR)$(DATADIR)/session.conf \

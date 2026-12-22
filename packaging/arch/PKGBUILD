@@ -13,7 +13,16 @@ optdepends=('picom: compositor (shadows, transparency, rounded corners)'
             'network-manager-applet: network tray icon'
             'flameshot: screenshots'
             'arch-update: update notifier in the tray'
-            'desktop-preferences: KennyDE control center')
+            'desktop-preferences: KennyDE control center'
+            'pcmanfm: default file manager'
+            'firefox: default web browser (and PDF fallback)'
+            'thunderbird: default email and calendar'
+            'l3afpad: default text editor'
+            'ristretto: default image viewer'
+            'mpv: default video and music player'
+            'xarchiver: default archive manager'
+            'libreoffice-fresh: default office suite'
+            'masterpdfeditor: default PDF viewer and editor (AUR, proprietary)')
 makedepends=('git')
 _repo=/data/GitHub/kennyde
 source=("kennyde::git+file://${_repo}#branch=main")
