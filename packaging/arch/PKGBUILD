@@ -6,7 +6,7 @@ pkgdesc="KennyDE desktop session: Openbox + Cairo-Dock + Kenny Glow + Desktop Pr
 arch=('any')
 url="https://github.com/kennydesktop/kennyde"
 license=('GPL-3.0-or-later')
-depends=('kennyde-artwork' 'openbox' 'cairo-dock' 'cairo-dock-plug-ins' 'xfce4-settings' 'python' 'python-gobject' 'gtk3' 'gnome-menus' 'procps-ng' 'sh')
+depends=('kennyde-artwork' 'openbox' 'cairo-dock' 'cairo-dock-plug-ins' 'cairo-tray' 'xfce4-settings' 'python' 'python-gobject' 'gtk3' 'gnome-menus' 'procps-ng' 'sh')
 optdepends=('picom: compositor (shadows, transparency, rounded corners)'
             'xfce4-power-manager: battery, brightness keys, lid and sleep'
             'polkit-gnome: password prompts for admin actions'
@@ -34,8 +34,7 @@ optdepends=('picom: compositor (shadows, transparency, rounded corners)'
             'libreoffice-fresh: default office suite'
             'masterpdfeditor: default PDF viewer and editor (AUR, proprietary)')
 makedepends=('git')
-_repo=/data/GitHub/kennyde
-source=("kennyde::git+file://${_repo}#branch=main")
+source=("kennyde::git+https://github.com/kennydesktop/kennyde.git#branch=main")
 sha256sums=('SKIP')
 backup=()
 
