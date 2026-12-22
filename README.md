@@ -9,22 +9,27 @@ After installing, pick **KennyDE** on the login screen.
 
 ## What starts, and in what order
 
-1. **The KennyDE core, in order**, set in `~/.config/kennyde/session.conf` (copied
-   from `/usr/share/kennyde/session.conf` on first login): settings daemon
-   (`xfsettingsd`), polkit agent, compositor (`picom`, reading
-   `~/.config/picom/picom.conf`), Cairo-Tray watcher, dock. The order matters: the
-   tray watcher must be up before the dock and tray apps.
-2. **Everything else from the standard XDG autostart folders**
-   (`~/.config/autostart/`, `/etc/xdg/autostart/`): tray apps, power manager and
-   anything that installs an autostart entry. KennyDE ships entries (marked
-   `OnlyShowIn=KennyDE`) for the power manager, Flameshot, touchpad-tray and
-   Arch-Update, and puts an `nm-applet --indicator` entry in your
-   `~/.config/autostart` on first login so the network icon shows in Cairo-Tray.
-   To turn an entry off, put a copy with `Hidden=true` in `~/.config/autostart`.
-3. Your own `~/.config/kennyde/autostart.sh`, if it exists.
+Everything starts from the standard XDG autostart folders (`~/.config/autostart/`,
+`/etc/xdg/autostart/`), in phases (the `X-GNOME-Autostart-Phase` key):
 
-Each program starts once, even if several entries list it, and nothing the core
-already started is started again.
+| Phase | KennyDE starts |
+|---|---|
+| Initialization | settings daemon (`xfsettingsd`), polkit agent |
+| WindowManager | compositor (`picom`, reading `~/.config/picom/picom.conf`) |
+| Panel | Cairo-Tray watcher (waits until it's on D-Bus) |
+| Desktop | Cairo-Dock |
+| Applications | everything else: power manager, Flameshot, touchpad-tray, Arch-Update, tray apps, and anything that installs an autostart entry |
+
+The core entries are `/etc/xdg/autostart/kennyde-*.desktop`, marked
+`OnlyShowIn=KennyDE` so other desktops ignore them. KennyDE also puts an
+`nm-applet --indicator` entry in your `~/.config/autostart` on first login so the
+network icon shows in Cairo-Tray.
+
+**To change or turn off any part**, put a file with the same name in
+`~/.config/autostart`: your own `Exec=` replaces the command (another compositor
+or dock, say), and `Hidden=true` turns it off.
+
+Each program starts once, even if several entries list it.
 
 To see what would start, without starting anything:
 `KENNYDE_DRYRUN=1 /usr/lib/kennyde/kennyde-autostart`.

@@ -8,11 +8,24 @@ Starts the programs listed as .desktop files in the XDG autostart folders
                                   name as a system one replaces it
   $XDG_CONFIG_DIRS/autostart/     system entries (default /etc/xdg/autostart)
 
+Entries start in phases, in this order (the X-GNOME-Autostart-Phase key; entries
+without one are Applications):
+
+  Initialization   settings daemon, polkit agent
+  WindowManager    compositor (Openbox itself is already running)
+  Panel            tray watcher
+  Desktop          dock
+  Applications     everything else: tray apps, power manager, ...
+
+After a phase it waits for the D-Bus names its entries list in X-KennyDE-WaitFor
+(at most X-KennyDE-WaitTimeout seconds, default 3), and for X-KennyDE-Delay seconds,
+so the tray watcher is up before the dock, and the dock before the tray apps.
+
 An entry is skipped when it has Hidden=true or X-GNOME-Autostart-enabled=false,
 when OnlyShowIn/NotShowIn rule out the current desktop ($XDG_CURRENT_DESKTOP),
-when its TryExec program isn't installed, when it needs a terminal, or when it
-would start something KennyDE's core already started ($KENNYDE_CORE) or that is
-already running. Each program starts only once, even if several entries list it.
+when its TryExec program isn't installed, when it needs a terminal, or when its
+program is already running. Each program starts only once, even if several entries
+list it; X-KennyDE-Provides=picom marks a wrapper that starts picom.
 
   kennyde-xdg-autostart            start them
   kennyde-xdg-autostart --list     show what would start or be skipped, and why
@@ -26,6 +39,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 
 
 def autostart_dirs():
@@ -38,15 +52,30 @@ def autostart_dirs():
 
 
 def entries():
-    """name -> path, earlier (user) folders winning over later (system) ones."""
+    """name -> [paths], user folder first: the first path is the entry that counts."""
     found = {}
     for d in autostart_dirs():
         if not os.path.isdir(d):
             continue
         for name in sorted(os.listdir(d)):
-            if name.endswith(".desktop") and name not in found:
-                found[name] = os.path.join(d, name)
+            if name.endswith(".desktop"):
+                found.setdefault(name, []).append(os.path.join(d, name))
     return found
+
+
+# when your own copy of an entry replaces a system one but doesn't say when to start,
+# it keeps the system entry's place in the start order
+INHERIT = ("X-GNOME-Autostart-Phase", "X-KennyDE-WaitFor", "X-KennyDE-WaitTimeout", "X-KennyDE-Delay")
+
+
+def load(paths):
+    e = read_entry(paths[0])
+    if e is None or len(paths) < 2 or any(k in e for k in INHERIT):
+        return e
+    base = next((b for b in map(read_entry, paths[1:]) if b), None)
+    if base:
+        e.update({k: base[k] for k in INHERIT if k in base})
+    return e
 
 
 def read_entry(path):
@@ -84,61 +113,135 @@ def running(prog):
 
 WRAPPERS = {"sh", "bash", "dash", "zsh", "env"}
 
+PHASES = ["Initialization", "WindowManager", "Panel", "Desktop", "Applications"]
+PHASE_ALIASES = {"EarlyInitialization": "Initialization", "PreDisplayServer": "Initialization",
+                 "DisplayServer": "Initialization"}
+
+
+def phase_of(e):
+    p = (e.get("X-GNOME-Autostart-Phase") or "").strip()
+    p = PHASE_ALIASES.get(p, p)
+    return p if p in PHASES else "Applications"
+
+
+def number(v, default):
+    try:
+        return max(0.0, float(v))
+    except (TypeError, ValueError):
+        return default
+
 
 def plan():
+    """[(phase, name, argv or None, reason/cwd, entry)] in start order."""
     desktops = [d for d in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":") if d]
-    core = set(os.environ.get("KENNYDE_CORE", "").split())
+    loaded = []
+    for name, paths in entries().items():
+        e = load(paths)
+        loaded.append((PHASES.index(phase_of(e)) if e else len(PHASES) - 1, name, e))
+    loaded.sort(key=lambda t: (t[0], t[1]))
+
     started = set()
-    result = []   # (name, argv or None, reason)
-    for name, path in entries().items():
-        e = read_entry(path)
+    result = []
+    for idx, name, e in loaded:
+        phase = PHASES[idx]
+        def skip(reason):
+            result.append((phase, name, None, reason, e or {}))
         if e is None:
-            result.append((name, None, "unreadable")); continue
+            skip("unreadable"); continue
         if is_true(e.get("Hidden")):
-            result.append((name, None, "turned off (Hidden=true)")); continue
+            skip("turned off (Hidden=true)"); continue
         if e.get("X-GNOME-Autostart-enabled", "").strip().lower() == "false":
-            result.append((name, None, "turned off (X-GNOME-Autostart-enabled=false)")); continue
+            skip("turned off (X-GNOME-Autostart-enabled=false)"); continue
         only, nots = split_list(e.get("OnlyShowIn")), split_list(e.get("NotShowIn"))
         if only and not set(only) & set(desktops):
-            result.append((name, None, "only for " + ", ".join(only))); continue
+            skip("only for " + ", ".join(only)); continue
         if set(nots) & set(desktops):
-            result.append((name, None, "not for " + ", ".join(nots))); continue
+            skip("not for " + ", ".join(nots)); continue
         try_exec = e.get("TryExec", "").strip()
         if try_exec and not (shutil.which(try_exec) or os.access(try_exec, os.X_OK)):
-            result.append((name, None, f"{try_exec} not installed")); continue
+            skip(f"{try_exec} not installed"); continue
         if is_true(e.get("Terminal")):
-            result.append((name, None, "needs a terminal")); continue
+            skip("needs a terminal"); continue
         cmd = e.get("Exec", "").strip()
         if not cmd:
-            result.append((name, None, "no Exec line")); continue
+            skip("no Exec line"); continue
         try:
             argv = clean_exec(cmd)
         except ValueError:
-            result.append((name, None, "can't read Exec line")); continue
+            skip("can't read Exec line"); continue
         prog = os.path.basename(argv[0])
         if not shutil.which(argv[0]) and not os.access(argv[0], os.X_OK):
-            result.append((name, None, f"{argv[0]} not installed")); continue
+            skip(f"{argv[0]} not installed"); continue
         # a shell or env wrapper ("sh -c ...") says nothing about what it starts:
         # compare the whole command, and don't ask whether "sh" is running
         wrapper = prog in WRAPPERS
-        key = " ".join(argv) if wrapper else prog
-        if not wrapper and prog in core:
-            result.append((name, None, f"{prog} is started by the KennyDE core")); continue
-        if key in started:
-            result.append((name, None, f"{prog if not wrapper else 'same command'} already started by another entry")); continue
-        if not wrapper and running(prog):
-            result.append((name, None, f"{prog} already running")); continue
-        started.add(key)
-        result.append((name, argv, e.get("Path", "").strip() or None))
+        keys = {" ".join(argv) if wrapper else prog} | set(e.get("X-KennyDE-Provides", "").split())
+        dup = keys & started
+        if dup:
+            skip(f"{sorted(dup)[0] if not wrapper else 'same command'} already started by another entry"); continue
+        started |= keys
+        result.append((phase, name, argv, e.get("Path", "").strip() or None, e))
     return result
+
+
+def already_running(argv, e):
+    prog = os.path.basename(argv[0])
+    progs = set(e.get("X-KennyDE-Provides", "").split())
+    if prog not in WRAPPERS:
+        progs.add(prog)
+    return next((p for p in sorted(progs) if running(p)), None)
+
+
+def has_owner(name):
+    """True/False whether a D-Bus name is up on the session bus; None if we can't ask."""
+    try:
+        r = subprocess.run(["dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.DBus",
+                            "/org/freedesktop/DBus", "org.freedesktop.DBus.NameHasOwner",
+                            f"string:{name}"], capture_output=True, text=True, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return "boolean true" in r.stdout
+
+
+def settle(launched):
+    """After a phase: wait for its D-Bus names (up to their timeouts), then its delays."""
+    waits = [(e["X-KennyDE-WaitFor"].strip(), number(e.get("X-KennyDE-WaitTimeout"), 3.0))
+             for e in launched if e.get("X-KennyDE-WaitFor", "").strip()]
+    if waits:
+        deadline = time.monotonic() + max(t for _, t in waits)
+        pending = {n for n, _ in waits}
+        while pending and time.monotonic() < deadline:
+            for n in list(pending):
+                up = has_owner(n)
+                if up is None:          # no dbus-send: fall back to waiting the full time
+                    time.sleep(max(0.0, deadline - time.monotonic())); pending.clear(); break
+                if up:
+                    pending.discard(n)
+            if pending:
+                time.sleep(0.1)
+    delay = max([number(e.get("X-KennyDE-Delay"), 0.0) for e in launched] or [0.0])
+    if delay:
+        time.sleep(delay)
 
 
 def main():
     listing = "--list" in sys.argv[1:]
-    for name, argv, extra in plan():
+    current, launched = None, []
+    for phase, name, argv, extra, e in plan():
+        if phase != current:
+            if launched and not listing:
+                settle(launched)
+            current, launched = phase, []
+            if listing:
+                print(f"{phase}:")
         if argv is None:
             if listing:
                 print(f"  skip   {name:40s} {extra}")
+            continue
+        busy = already_running(argv, e)
+        if busy:
+            if listing:
+                print(f"  skip   {name:40s} {busy} already running")
             continue
         if listing:
             print(f"  start  {name:40s} {' '.join(argv)}")
@@ -147,6 +250,7 @@ def main():
             subprocess.Popen(argv, cwd=extra if extra and os.path.isdir(extra) else None,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
+            launched.append(e)
         except OSError as err:
             print(f"kennyde: couldn't start {name}: {err}", file=sys.stderr)
 

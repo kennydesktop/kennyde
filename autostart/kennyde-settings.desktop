@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Settings Daemon
+Comment=Applies the GTK theme, icons, fonts and cursor (KennyDE core)
+Exec=xfsettingsd
+TryExec=xfsettingsd
+OnlyShowIn=KennyDE;
+X-GNOME-Autostart-Phase=Initialization

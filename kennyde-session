@@ -1,7 +1,6 @@
 #!/bin/sh
 # KennyDE session launcher: the login screen (LightDM, SDDM, ...) runs this.
-# Sets KennyDE's identity and menu, makes sure the user has a session.conf,
-# then starts Openbox with KennyDE's startup script.
+# Sets KennyDE's identity and menu, then starts Openbox with KennyDE's startup script.
 # License: GPL-3.0-or-later
 
 KENNYDE_LIBDIR="@LIBDIR@"
@@ -14,10 +13,6 @@ export DESKTOP_SESSION=kennyde
 export XDG_MENU_PREFIX=kenny-
 
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/kennyde"
-if [ ! -f "$CONF_DIR/session.conf" ]; then
-    mkdir -p "$CONF_DIR"
-    cp "$KENNYDE_DATADIR/session.conf" "$CONF_DIR/session.conf"
-fi
 
 # Per-user autostart entries KennyDE needs (e.g. nm-applet with --indicator, so it
 # shows in Cairo-Tray). Copied once; after that they're yours to change or delete.

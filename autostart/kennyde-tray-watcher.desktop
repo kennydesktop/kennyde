@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Tray Watcher
+Comment=Cairo-Tray's StatusNotifier watcher; must be up before the dock and tray apps (KennyDE core)
+Exec=@TRAY_WATCHER@
+TryExec=@TRAY_WATCHER@
+OnlyShowIn=KennyDE;
+X-GNOME-Autostart-Phase=Panel
+X-KennyDE-WaitFor=org.kde.StatusNotifierWatcher
+X-KennyDE-WaitTimeout=3

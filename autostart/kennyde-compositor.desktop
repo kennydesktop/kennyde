@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Compositor
+Comment=picom: shadows, transparency, rounded corners (KennyDE core)
+Exec=@LIBDIR@/kennyde-compositor
+TryExec=picom
+OnlyShowIn=KennyDE;
+X-GNOME-Autostart-Phase=WindowManager
+X-KennyDE-Provides=picom

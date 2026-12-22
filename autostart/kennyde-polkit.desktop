@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Authentication Agent
+Comment=Password prompts for admin actions (KennyDE core)
+Exec=@POLKIT_AGENT@
+TryExec=@POLKIT_AGENT@
+OnlyShowIn=KennyDE;
+X-GNOME-Autostart-Phase=Initialization

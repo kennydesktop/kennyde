@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Dock
+Comment=Cairo-Dock with Cairo-Tray and the menu (KennyDE core)
+Exec=cairo-dock -o
+TryExec=cairo-dock
+OnlyShowIn=KennyDE;
+X-GNOME-Autostart-Phase=Desktop
+X-KennyDE-Delay=3

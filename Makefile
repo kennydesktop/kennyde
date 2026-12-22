@@ -4,25 +4,41 @@ DATADIR ?= $(PREFIX)/share/kennyde
 SYSCONFDIR ?= /etc
 DESTDIR ?=
 
+# distro-specific paths, written into the core autostart entries at install time
+# (override on the command line, e.g. Gentoo: POLKIT_AGENT=/usr/libexec/polkit-gnome-authentication-agent-1)
+POLKIT_AGENT ?= $(firstword $(wildcard \
+	/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 \
+	/usr/libexec/polkit-gnome-authentication-agent-1 \
+	/usr/lib/polkit-1-gnome/polkit-gnome-authentication-agent-1) \
+	/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1)
+TRAY_WATCHER ?= $(firstword $(wildcard \
+	/usr/lib/cairo-dock/cairo-tray-watcher \
+	/usr/libexec/cairo-dock/cairo-tray-watcher) \
+	/usr/lib/cairo-dock/cairo-tray-watcher)
+
 all:
 
 install:
 	install -Dm755 kennyde-session    $(DESTDIR)$(PREFIX)/bin/kennyde-session
 	install -Dm755 kennyde-autostart  $(DESTDIR)$(LIBDIR)/kennyde-autostart
 	install -Dm755 kennyde-xdg-autostart $(DESTDIR)$(LIBDIR)/kennyde-xdg-autostart
+	install -Dm755 kennyde-compositor $(DESTDIR)$(LIBDIR)/kennyde-compositor
 	install -d $(DESTDIR)$(SYSCONFDIR)/xdg/autostart $(DESTDIR)$(DATADIR)/autostart-user
 	install -m644 autostart/*.desktop $(DESTDIR)$(SYSCONFDIR)/xdg/autostart/
 	install -m644 autostart-user/*.desktop $(DESTDIR)$(DATADIR)/autostart-user/
-	install -Dm644 session.conf       $(DESTDIR)$(DATADIR)/session.conf
 	install -Dm644 kennyde.desktop    $(DESTDIR)$(PREFIX)/share/xsessions/kennyde.desktop
 	sed -i 's|@LIBDIR@|$(LIBDIR)|; s|@DATADIR@|$(DATADIR)|' \
 		$(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart
+	sed -i 's|@LIBDIR@|$(LIBDIR)|g; s|@POLKIT_AGENT@|$(POLKIT_AGENT)|g; s|@TRAY_WATCHER@|$(TRAY_WATCHER)|g' \
+		$(DESTDIR)$(SYSCONFDIR)/xdg/autostart/kennyde-*.desktop
+	rm -f $(DESTDIR)$(DATADIR)/session.conf
 
 uninstall:
 	rm -f $(DESTDIR)$(SYSCONFDIR)/xdg/autostart/kennyde-*.desktop $(DESTDIR)$(LIBDIR)/kennyde-xdg-autostart
 	rm -rf $(DESTDIR)$(DATADIR)/autostart-user
 	rm -f $(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart \
-	      $(DESTDIR)$(DATADIR)/session.conf $(DESTDIR)$(PREFIX)/share/xsessions/kennyde.desktop
+	      $(DESTDIR)$(LIBDIR)/kennyde-compositor $(DESTDIR)$(DATADIR)/session.conf \
+	      $(DESTDIR)$(PREFIX)/share/xsessions/kennyde.desktop
 
 .PHONY: all install uninstall
 

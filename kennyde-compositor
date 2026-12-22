@@ -1,0 +1,11 @@
+#!/bin/sh
+# KennyDE compositor: picom with your picom.conf, or KennyDE's defaults if you have none.
+# Started by /etc/xdg/autostart/kennyde-compositor.desktop. To use another compositor,
+# put a kennyde-compositor.desktop with your own Exec= in ~/.config/autostart
+# (Hidden=true there turns compositing off).
+# License: GPL-3.0-or-later
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+if [ -f "$CFG/picom/picom.conf" ] || [ -f "$CFG/picom.conf" ]; then
+    exec picom "$@"
+fi
+exec picom --backend glx --vsync "$@"
