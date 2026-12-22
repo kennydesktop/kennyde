@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Menu Layout
+Comment=Builds the KennyDE Applications Menu layout (kenny-menu) (KennyDE core)
+Exec=@BINDIR@/kenny-menu
+OnlyShowIn=KennyDE;
+X-GNOME-Autostart-Phase=Initialization

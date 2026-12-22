@@ -6,7 +6,7 @@ pkgdesc="KennyDE desktop session: Openbox + Cairo-Dock + Kenny Glow + Desktop Pr
 arch=('any')
 url="https://github.com/kennydesktop/kennyde"
 license=('GPL-3.0-or-later')
-depends=('kennyde-artwork' 'openbox' 'cairo-dock' 'cairo-dock-plug-ins' 'xfce4-settings' 'python' 'procps-ng' 'sh')
+depends=('kennyde-artwork' 'openbox' 'cairo-dock' 'cairo-dock-plug-ins' 'xfce4-settings' 'python' 'python-gobject' 'gtk3' 'gnome-menus' 'procps-ng' 'sh')
 optdepends=('picom: compositor (shadows, transparency, rounded corners)'
             'xfce4-power-manager: battery, brightness keys, lid and sleep'
             'polkit-gnome: password prompts for admin actions'
@@ -14,6 +14,8 @@ optdepends=('picom: compositor (shadows, transparency, rounded corners)'
             'flameshot: screenshots'
             'arch-update: update notifier in the tray'
             'desktop-preferences: KennyDE control center'
+            'libpulse: volume tray (pactl; works with PipeWire too)'
+            'upower: battery tray'
             'xdg-desktop-portal-gtk: file dialogs and settings for Flatpak apps and Firefox'
             'inter-font: default interface font'
             'ttf-jetbrains-mono: default monospace font'

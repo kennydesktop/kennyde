@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Battery
+Comment=Battery tray icon (KennyDE core)
+Exec=@BINDIR@/kenny-battery-tray
+TryExec=upower
+OnlyShowIn=KennyDE;

@@ -1,4 +1,5 @@
 PREFIX  ?= /usr
+BINDIR  ?= $(PREFIX)/bin
 LIBDIR  ?= $(PREFIX)/lib/kennyde
 DATADIR ?= $(PREFIX)/share/kennyde
 SYSCONFDIR ?= /etc
@@ -24,6 +25,11 @@ install:
 	install -Dm755 kennyde-xdg-autostart $(DESTDIR)$(LIBDIR)/kennyde-xdg-autostart
 	install -Dm755 kennyde-compositor $(DESTDIR)$(LIBDIR)/kennyde-compositor
 	install -Dm755 kennyde-wallpaper  $(DESTDIR)$(LIBDIR)/kennyde-wallpaper
+	install -Dm755 bin/kenny-menu         $(DESTDIR)$(BINDIR)/kenny-menu
+	install -Dm755 bin/kenny-volume-tray  $(DESTDIR)$(BINDIR)/kenny-volume-tray
+	install -Dm755 bin/kenny-battery-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray
+	install -Dm644 systemd/user/kenny-menu-sync.path    $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.path
+	install -Dm644 systemd/user/kenny-menu-sync.service $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.service
 	install -d $(DESTDIR)$(SYSCONFDIR)/xdg/autostart $(DESTDIR)$(DATADIR)/autostart-user
 	install -m644 autostart/*.desktop $(DESTDIR)$(SYSCONFDIR)/xdg/autostart/
 	install -m644 autostart-user/*.desktop $(DESTDIR)$(DATADIR)/autostart-user/
@@ -37,8 +43,9 @@ install:
 	sed -i 's|@LIBDIR@|$(LIBDIR)|; s|@DATADIR@|$(DATADIR)|' \
 		$(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart \
 		$(DESTDIR)$(LIBDIR)/kennyde-wallpaper
-	sed -i 's|@LIBDIR@|$(LIBDIR)|g; s|@POLKIT_AGENT@|$(POLKIT_AGENT)|g; s|@TRAY_WATCHER@|$(TRAY_WATCHER)|g' \
-		$(DESTDIR)$(SYSCONFDIR)/xdg/autostart/kennyde-*.desktop
+	sed -i 's|@LIBDIR@|$(LIBDIR)|g; s|@POLKIT_AGENT@|$(POLKIT_AGENT)|g; s|@TRAY_WATCHER@|$(TRAY_WATCHER)|g; s|@BINDIR@|$(BINDIR)|g' \
+		$(DESTDIR)$(SYSCONFDIR)/xdg/autostart/kennyde-*.desktop \
+		$(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.service
 	rm -f $(DESTDIR)$(DATADIR)/session.conf
 
 uninstall:
@@ -47,6 +54,8 @@ uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/kennyde-portals.conf
 	rm -rf $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde $(DESTDIR)$(DATADIR)/cairo-dock
 	rm -f $(DESTDIR)$(LIBDIR)/kennyde-wallpaper
+	rm -f $(DESTDIR)$(BINDIR)/kenny-menu $(DESTDIR)$(BINDIR)/kenny-volume-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray
+	rm -f $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.path $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.service
 	rm -rf $(DESTDIR)$(DATADIR)/autostart-user
 	rm -f $(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart \
 	      $(DESTDIR)$(LIBDIR)/kennyde-compositor $(DESTDIR)$(DATADIR)/session.conf \

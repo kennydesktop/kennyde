@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Volume
+Comment=Volume tray icon with scroll-to-change and an on-screen volume pop-up (KennyDE core)
+Exec=@BINDIR@/kenny-volume-tray
+TryExec=pactl
+OnlyShowIn=KennyDE;

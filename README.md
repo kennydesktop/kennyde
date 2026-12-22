@@ -34,6 +34,18 @@ Each program starts once, even if several entries list it.
 To see what would start, without starting anything:
 `KENNYDE_DRYRUN=1 /usr/lib/kennyde/kennyde-autostart`.
 
+## Menu and trays
+
+- `kenny-menu` arranges the Applications Menu (sections, sub-menus, newly installed apps
+  sorted by category). It runs at login, and `kenny-menu-sync.path` (systemd user unit,
+  started by the session) re-runs it whenever apps are installed or removed.
+  `kenny-menu --undo` removes the layout.
+- `kenny-volume-tray`: volume in Cairo-Tray, scroll to change it, on-screen pop-up.
+- `kenny-battery-tray`: battery level and time left.
+
+Both trays use the Kenny Glow icons when the icon theme has them, and the standard
+freedesktop icons otherwise.
+
 ## Default applications
 
 `/etc/xdg/kennyde-mimeapps.list` sets what opens what in a KennyDE session:

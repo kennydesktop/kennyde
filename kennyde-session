@@ -55,4 +55,7 @@ if command -v dbus-update-activation-environment >/dev/null 2>&1; then
         XDG_CONFIG_DIRS 2>/dev/null
 fi
 
+# keep the menu layout current while you install and remove apps (systemd user unit)
+command -v systemctl >/dev/null 2>&1 && systemctl --user start kenny-menu-sync.path 2>/dev/null
+
 exec openbox --startup "$KENNYDE_LIBDIR/kennyde-autostart"
