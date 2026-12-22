@@ -1,13 +1,44 @@
-# KennyDE
+<p align="center">
+  <img src="https://raw.githubusercontent.com/kennydesktop/kennyde-artwork/main/icons/hicolor/256x256/apps/kennyde.png" width="160" alt="KennyDE logo">
+</p>
 
-A desktop session for Arch and Gentoo, put together from existing parts:
-Openbox (windows), Cairo-Dock with Cairo-Tray and the GMenu Session menu (dock,
-menu, tray), picom (compositor), xfsettingsd (settings), the Kenny Glow theme and
-Desktop Preferences (control center).
+<h1 align="center">KennyDE</h1>
 
-After installing, pick **KennyDE** on the login screen.
+<p align="center"><b>A glass-and-glow desktop for Arch Linux, built on Openbox and Cairo-Dock.</b></p>
 
-## What starts, and in what order
+<p align="center"><img src="docs/screenshot.png" alt="KennyDE desktop" width="820"></p>
+
+KennyDE is a complete, lightweight X11 desktop put together from proven parts: Openbox
+for windows, Cairo-Dock with Cairo-Tray for the dock, menu and tray, picom for shadows
+and glow, xfsettingsd for settings, the Kenny Glow theme, and Desktop Preferences as its
+control center.
+
+- **One-command install** on Arch: builds everything that isn't in Arch's repos, sets up a
+  login screen if you have none
+- **Works for every user out of the box**: theme, dock, wallpaper, fonts, keys and default
+  apps ship as system defaults, and anything you change in `~/.config` wins
+- **Standards-based**: XDG autostart (in phases), menus, default apps (`kennyde-mimeapps.list`)
+  and portals, so apps behave like on any other desktop
+- **Laptop-ready**: volume, battery and network in the tray, media and Fn keys, an on-screen
+  volume display; [extras for ASUS ROG laptops](https://github.com/kennydesktop/kennyde-rog)
+
+**Quick install:** see [Install on Arch Linux](#install-on-arch-linux) below, then pick
+**KennyDE** on the login screen.
+
+| Repository | What it is |
+|---|---|
+| [kennyde](https://github.com/kennydesktop/kennyde) | the desktop: session, startup, defaults, menu, trays, keys, installer |
+| [kennyde-artwork](https://github.com/kennydesktop/kennyde-artwork) | logo, icons, wallpapers, login badge (CC BY-SA 4.0) |
+| [kennyde-rog](https://github.com/kennydesktop/kennyde-rog) | ASUS ROG laptop extras: GPU tray, ROG keys |
+| [kenny-glow](https://github.com/snekiepete/kenny-glow) | the Kenny Glow theme (icons, cursors, GTK, Openbox) |
+| [cairo-tray](https://github.com/snekiepete/cairo-tray), [cairo-dock-plug-ins](https://github.com/snekiepete/cairo-dock-plug-ins/tree/jeff) | Cairo-Dock's tray (StatusNotifier) and plug-ins |
+| [desktop-preferences](https://github.com/snekiepete/desktop-preferences) | the control center |
+
+Status: **v0.1.0**, the first release. Arch Linux; Gentoo is planned.
+
+## How it works
+
+### What starts, and in what order
 
 Everything starts from the standard XDG autostart folders (`~/.config/autostart/`,
 `/etc/xdg/autostart/`), in phases (the `X-GNOME-Autostart-Phase` key):
