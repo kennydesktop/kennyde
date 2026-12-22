@@ -45,7 +45,9 @@ for entry in "${PKGS[@]}"; do
 done
 
 say "Installing KennyDE's desktop pieces"
-sudo pacman -S --needed --noconfirm \
+# the volume tray talks PulseAudio (pactl): PipeWire's PulseAudio server, unless PulseAudio is used
+SOUND=pipewire-pulse; pacman -Qq pulseaudio >/dev/null 2>&1 && SOUND=""
+sudo pacman -S --needed --noconfirm $SOUND \
   xorg-server networkmanager picom xfce4-power-manager polkit-gnome network-manager-applet flameshot feh xterm xorg-xrdb \
   xdg-desktop-portal-gtk upower libpulse wireplumber inter-font ttf-jetbrains-mono \
   pcmanfm l3afpad xarchiver ristretto
@@ -64,6 +66,22 @@ else
   echo "A login screen is already set up; choose \"KennyDE\" in its session list."
 fi
 sudo systemctl enable NetworkManager.service 2>/dev/null || true
+
+# the login screen's look: KennyDE wallpaper and theme (only if you have no greeter config yet)
+if pacman -Qq lightdm-slick-greeter >/dev/null 2>&1 && [ ! -f /etc/lightdm/slick-greeter.conf ]; then
+  say "Giving the login screen the KennyDE look"
+  sudo tee /etc/lightdm/slick-greeter.conf >/dev/null <<'CONF'
+[Greeter]
+background=/usr/share/backgrounds/kennyde/kennyde-glow-denim-2560x1600.jpg
+draw-user-backgrounds=false
+draw-grid=false
+theme-name=Kenny-Glow-Denim
+icon-theme-name=Kenny-Glow-Denim
+cursor-theme-name=Kenny-Glow-Denim-Cursors
+cursor-theme-size=24
+font-name=Inter 11
+CONF
+fi
 
 say "KennyDE is installed"
 echo "Reboot (or log out) and pick KennyDE at the login screen."

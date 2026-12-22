@@ -86,6 +86,8 @@ class BatteryTray:
         self.name = f"org.kde.StatusNotifierItem-{os.getpid()}-1"
         self.icon, self.tip = "kenny-battery-missing", ("Battery", "")
         self.read_battery()
+        if "--always" not in sys.argv and not (self.system and self.up_get("IsPresent")):
+            sys.exit(0)   # no battery (desktop PC, virtual machine): no tray icon at all
         node = Gio.DBusNodeInfo.new_for_xml(XML)
         self.session.register_object(ITEM_PATH, node.interfaces[0], self.on_call, self.on_get, None)
         # once our name is ours, (re)register whenever a tray appears, e.g. after the dock restarts
