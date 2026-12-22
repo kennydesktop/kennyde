@@ -11,6 +11,12 @@ export XDG_SESSION_DESKTOP=KennyDE
 export DESKTOP_SESSION=kennyde
 # KennyDE's Applications Menu: ~/.config/menus/kenny-applications.menu (written by kenny-menu)
 export XDG_MENU_PREFIX=kenny-
+# KennyDE's default settings (Openbox, picom, GTK, xfsettingsd, PCManFM) live in
+# /etc/xdg/kennyde; your own files in ~/.config always win over them
+case ":${XDG_CONFIG_DIRS:-/etc/xdg}:" in
+    *:/etc/xdg/kennyde:*) ;;
+    *) export XDG_CONFIG_DIRS="/etc/xdg/kennyde:${XDG_CONFIG_DIRS:-/etc/xdg}" ;;
+esac
 
 CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/kennyde"
 
@@ -21,16 +27,26 @@ for f in "$KENNYDE_DATADIR"/autostart-user/*.desktop; do
     [ -f "$f" ] || continue
     name=$(basename "$f")
     if [ ! -e "$AUTO_DIR/$name" ] && [ ! -e "$CONF_DIR/.seeded-$name" ]; then
-        mkdir -p "$AUTO_DIR"
+        mkdir -p "$AUTO_DIR" "$CONF_DIR"
         cp "$f" "$AUTO_DIR/$name"
         : > "$CONF_DIR/.seeded-$name"
     fi
 done
 
+# Cairo-Dock doesn't read /etc/xdg: on first login, give it KennyDE's dock (layout,
+# launchers, Cairo-Tray, menu, clock and gauges). Yours to change after that.
+DOCK_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/cairo-dock"
+if [ ! -e "$DOCK_DIR" ] && [ -d "$KENNYDE_DATADIR/cairo-dock/current_theme" ]; then
+    mkdir -p "$DOCK_DIR"
+    cp -r "$KENNYDE_DATADIR/cairo-dock/current_theme" "$KENNYDE_DATADIR/cairo-dock/extras" "$DOCK_DIR/"
+    cp "$KENNYDE_DATADIR/cairo-dock/cairo-dock-version" "$DOCK_DIR/.cairo-dock"
+fi
+
 # Let D-Bus/systemd-activated programs see this session's environment
 if command -v dbus-update-activation-environment >/dev/null 2>&1; then
     dbus-update-activation-environment --systemd DISPLAY XAUTHORITY \
-        XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DESKTOP_SESSION XDG_MENU_PREFIX 2>/dev/null
+        XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP DESKTOP_SESSION XDG_MENU_PREFIX \
+        XDG_CONFIG_DIRS 2>/dev/null
 fi
 
 exec openbox --startup "$KENNYDE_LIBDIR/kennyde-autostart"

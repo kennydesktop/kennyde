@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- KennyDE desktop right-click menu. Your own ~/.config/openbox/menu.xml replaces it. -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="KennyDE">
+    <item label="Terminal"><action name="Execute"><command>roxterm</command></action></item>
+    <item label="Files"><action name="Execute"><command>pcmanfm</command></action></item>
+    <item label="Web Browser"><action name="Execute"><command>firefox</command></action></item>
+    <separator/>
+    <item label="Desktop Preferences"><action name="Execute"><command>desktop-preferences</command></action></item>
+    <item label="Reload Openbox"><action name="Reconfigure"/></item>
+    <separator/>
+    <item label="Log Out"><action name="Exit"><prompt>yes</prompt></action></item>
+  </menu>
+</openbox_menu>

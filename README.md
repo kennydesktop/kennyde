@@ -48,6 +48,22 @@ in `~/.config/mimeapps.list` always win.
 dialogs, "open with", printing and settings in Flatpak apps and Firefox, and
 gnome-keyring for stored passwords.
 
+## Defaults for every user
+
+KennyDE's look and settings ship as system defaults, so a new user gets the
+KennyDE desktop on first login:
+
+- `/etc/xdg/kennyde/`: Openbox (`openbox/rc.xml`, `menu.xml`), picom, GTK 3,
+  xfsettingsd (theme, icons, cursor, fonts), power manager, PCManFM. The session
+  puts this folder first in `XDG_CONFIG_DIRS`, so each program reads it unless you
+  have your own file in `~/.config`, which always wins.
+- `/usr/share/kennyde/cairo-dock/`: the KennyDE dock, copied to `~/.config/cairo-dock`
+  on first login (Cairo-Dock doesn't read `/etc/xdg`).
+- `/usr/share/backgrounds/kennyde/`: the wallpaper. `~/.fehbg` (what `feh --bg-fill`
+  writes) replaces it.
+
+Fonts: Inter (interface) and JetBrains Mono (monospace).
+
 ## Install
 
 ```sh

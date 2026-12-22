@@ -1,0 +1,8 @@
+#!/bin/sh
+# KennyDE wallpaper: your own feh wallpaper (~/.fehbg) if you've set one, otherwise
+# KennyDE's default. To change it: feh --bg-fill /path/to/picture (that writes ~/.fehbg).
+# License: GPL-3.0-or-later
+if [ -x "$HOME/.fehbg" ]; then
+    exec "$HOME/.fehbg"
+fi
+exec feh --no-fehbg --bg-fill "@DATADIR@/../backgrounds/kennyde/kennyde-glow-denim-2560x1600.jpg"

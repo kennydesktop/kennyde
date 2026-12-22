@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Wallpaper
+Comment=Your wallpaper (~/.fehbg), or KennyDE's default (KennyDE core)
+Exec=@LIBDIR@/kennyde-wallpaper
+TryExec=feh
+OnlyShowIn=KennyDE;
+X-GNOME-Autostart-Phase=Initialization
