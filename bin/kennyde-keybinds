@@ -2,7 +2,8 @@
 """kennyde-keybinds: merge KennyDE's Openbox key bindings (openbox/kennyde-keybinds.xml) into
 ~/.config/openbox/rc.xml. Keys you have already bound are left alone. Backs up rc.xml first,
 checks the result parses, and reloads Openbox.
-Usage: kennyde-keybinds [BINDINGS.xml]"""
+Usage: kennyde-keybinds [BINDINGS.xml]   (default: KennyDE's laptop keys; kennyde-rog adds
+       /usr/share/kennyde-rog/kennyde-rog-keybinds.xml for ROG laptops)"""
 import os, re, shutil, subprocess, sys
 import xml.dom.minidom
 
@@ -11,7 +12,8 @@ src = sys.argv[1] if len(sys.argv) > 1 else next(
     p for p in (os.path.join(here, "openbox", "kennyde-keybinds.xml"),
                 "/usr/share/kennyde/openbox/kennyde-keybinds.xml") if os.path.exists(p))
 rc = os.path.expanduser("~/.config/openbox/rc.xml")
-binds = open(src).read().replace("@BINDIR@", os.path.expanduser("~/.local/bin"))
+fnkey = shutil.which("kenny-fnkey") or "/usr/bin/kenny-fnkey"
+binds = open(src).read().replace("@BINDIR@", os.path.dirname(fnkey))
 s = open(rc).read()
 add = ""
 for m in re.finditer(r'[ \t]*<keybind key="([^"]+)">.*?</keybind>\n', binds, re.S):

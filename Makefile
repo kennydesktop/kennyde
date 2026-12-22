@@ -28,6 +28,9 @@ install:
 	install -Dm755 bin/kenny-menu         $(DESTDIR)$(BINDIR)/kenny-menu
 	install -Dm755 bin/kenny-volume-tray  $(DESTDIR)$(BINDIR)/kenny-volume-tray
 	install -Dm755 bin/kenny-battery-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray
+	install -Dm755 bin/kenny-fnkey         $(DESTDIR)$(BINDIR)/kenny-fnkey
+	install -Dm755 bin/kennyde-keybinds    $(DESTDIR)$(BINDIR)/kennyde-keybinds
+	install -Dm644 openbox/kennyde-keybinds.xml $(DESTDIR)$(DATADIR)/openbox/kennyde-keybinds.xml
 	install -Dm644 systemd/user/kenny-menu-sync.path    $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.path
 	install -Dm644 systemd/user/kenny-menu-sync.service $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.service
 	install -d $(DESTDIR)$(SYSCONFDIR)/xdg/autostart $(DESTDIR)$(DATADIR)/autostart-user
@@ -54,7 +57,9 @@ uninstall:
 	rm -f $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/kennyde-portals.conf
 	rm -rf $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde $(DESTDIR)$(DATADIR)/cairo-dock
 	rm -f $(DESTDIR)$(LIBDIR)/kennyde-wallpaper
-	rm -f $(DESTDIR)$(BINDIR)/kenny-menu $(DESTDIR)$(BINDIR)/kenny-volume-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray
+	rm -f $(DESTDIR)$(BINDIR)/kenny-menu $(DESTDIR)$(BINDIR)/kenny-volume-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray \
+	      $(DESTDIR)$(BINDIR)/kenny-fnkey $(DESTDIR)$(BINDIR)/kennyde-keybinds
+	rm -rf $(DESTDIR)$(DATADIR)/openbox
 	rm -f $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.path $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.service
 	rm -rf $(DESTDIR)$(DATADIR)/autostart-user
 	rm -f $(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart \

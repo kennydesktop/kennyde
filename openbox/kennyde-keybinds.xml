@@ -1,9 +1,7 @@
-<!-- KennyDE key bindings for Openbox (ROG key, M1-M3, Fn keys, Super+F12).
-     Merged into ~/.config/openbox/rc.xml by kennyde-keybinds; @BINDIR@ = ~/.local/bin -->
+<!-- KennyDE key bindings for Openbox: laptop media and Fn keys (volume, mic, mute, touchpad,
+     sleep, Super+F12 airplane mode). Part of KennyDE's default rc.xml; for an existing
+     ~/.config/openbox/rc.xml run kennyde-keybinds to merge them in. @BINDIR@ = where kenny-fnkey is. -->
 <keyboard>
-    <keybind key="XF86Launch1">
-      <action name="Execute"><command>rog-control-center</command></action>
-    </keybind>
     <keybind key="XF86AudioLowerVolume">
       <action name="Execute"><command>sh -c 'command -v wpctl &gt;/dev/null &amp;&amp; wpctl set-volume @DEFAULT_AUDIO_SINK@ 2%- || pactl set-sink-volume @DEFAULT_SINK@ -2%'</command></action>
     </keybind>
@@ -15,12 +13,6 @@
     </keybind>
     <keybind key="XF86AudioMute">
       <action name="Execute"><command>@BINDIR@/kenny-fnkey mute</command></action>
-    </keybind>
-    <keybind key="XF86Launch3">
-      <action name="Execute"><command>@BINDIR@/kenny-fnkey aura</command></action>
-    </keybind>
-    <keybind key="XF86Launch4">
-      <action name="Execute"><command>@BINDIR@/kenny-fnkey profile</command></action>
     </keybind>
     <keybind key="XF86TouchpadToggle">
       <action name="Execute"><command>@BINDIR@/kenny-fnkey touchpad</command></action>

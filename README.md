@@ -46,6 +46,13 @@ To see what would start, without starting anything:
 Both trays use the Kenny Glow icons when the icon theme has them, and the standard
 freedesktop icons otherwise.
 
+## Laptop keys
+
+KennyDE's default Openbox config binds the volume, mute, mic-mute, touchpad and sleep keys,
+and Super+F12 for airplane mode (`kenny-fnkey`). If you already have your own
+`~/.config/openbox/rc.xml`, `kennyde-keybinds` merges them in without touching keys you've
+bound yourself. ROG laptops: see [kennyde-rog](https://github.com/kennydesktop/kennyde-rog).
+
 ## Default applications
 
 `/etc/xdg/kennyde-mimeapps.list` sets what opens what in a KennyDE session:
