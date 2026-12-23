@@ -6,7 +6,7 @@
     <item label="Files"><action name="Execute"><command>pcmanfm</command></action></item>
     <item label="Web Browser"><action name="Execute"><command>firefox</command></action></item>
     <separator/>
-    <item label="Desktop Preferences"><action name="Execute"><command>desktop-preferences</command></action></item>
+    <item label="KennyDE Preferences"><action name="Execute"><command>kennyde-preferences</command></action></item>
     <item label="Reload Openbox"><action name="Reconfigure"/></item>
     <separator/>
     <item label="Log Out"><action name="Exit"><prompt>yes</prompt></action></item>

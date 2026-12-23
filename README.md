@@ -10,7 +10,7 @@
 
 KennyDE is a complete, lightweight X11 desktop put together from proven parts: Openbox
 for windows, Cairo-Dock with Cairo-Tray for the dock, menu and tray, picom for shadows
-and glow, xfsettingsd for settings, the Kenny Glow theme, and Desktop Preferences as its
+and glow, xfsettingsd for settings, the Kenny Glow theme, and KennyDE Preferences as its
 control center.
 
 - **One-command install** on Arch: builds everything that isn't in Arch's repos, sets up a
@@ -32,7 +32,7 @@ control center.
 | [kennyde-rog](https://github.com/kennydesktop/kennyde-rog) | ASUS ROG laptop extras: GPU tray, ROG keys |
 | [kenny-glow](https://github.com/snekiepete/kenny-glow) | the Kenny Glow theme (icons, cursors, GTK, Openbox) |
 | [cairo-tray](https://github.com/snekiepete/cairo-tray), [cairo-dock-plug-ins](https://github.com/snekiepete/cairo-dock-plug-ins/tree/jeff) | Cairo-Dock's tray (StatusNotifier) and plug-ins |
-| [desktop-preferences](https://github.com/snekiepete/desktop-preferences) | the control center |
+| [kennyde-preferences](https://github.com/kennydesktop/kennyde-preferences) | the control center |
 
 Status: **v0.1.0**, the first release. Arch Linux; Gentoo is planned.
 
@@ -131,7 +131,7 @@ bash install-kennyde.sh          # --minimal: no default apps; --rog: ASUS ROG e
 
 It builds the KennyDE packages that aren't in Arch's repos from their GitHub PKGBUILDs
 (Cairo-Dock plug-ins with Cairo-Tray, the Kenny Glow theme, KennyDE and its artwork,
-Desktop Preferences), installs KennyDE's default apps, and sets up LightDM if you have
+KennyDE Preferences), installs KennyDE's default apps, and sets up LightDM if you have
 no login screen yet. Then pick **KennyDE** at the login screen.
 
 ## Install from source

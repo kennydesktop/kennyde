@@ -28,7 +28,7 @@ PKGS=(
   "kenny-glow-theme|snekiepete/kenny-glow|main"
   "kennyde-artwork|kennydesktop/kennyde-artwork|main"
   "kennyde|kennydesktop/kennyde|main"
-  "desktop-preferences|snekiepete/desktop-preferences|main"
+  "kennyde-preferences|kennydesktop/kennyde-preferences|main"
 )
 [ $ROG = 1 ] && PKGS+=("kennyde-rog|kennydesktop/kennyde-rog|main")
 # laptops: the touchpad tray, when the machine has a touchpad
