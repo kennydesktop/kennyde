@@ -107,8 +107,16 @@ def clean_exec(cmd):
 
 
 def running(prog):
-    return subprocess.run(["pgrep", "-x", os.path.basename(prog)[:15]],
-                          capture_output=True).returncode == 0
+    """Is this program already running for the current user?"""
+    name = os.path.basename(prog)
+    uid = str(os.getuid())
+    if subprocess.run(["pgrep", "-u", uid, "-x", name[:15]], capture_output=True).returncode == 0:
+        return True
+    # a script run by an interpreter shows up as "python3 /usr/bin/kenny-volume-tray ...":
+    # look for the script as the interpreter's first argument
+    esc = "".join("\\" + c if c in ".^$*+?()[]{}|\\" else c for c in name)
+    pat = r"^([^ ]*/)?(python[0-9.]*|perl|ruby|node|bash|sh) ([^ ]*/)?" + esc + r"( |$)"
+    return subprocess.run(["pgrep", "-u", uid, "-f", pat], capture_output=True).returncode == 0
 
 
 WRAPPERS = {"sh", "bash", "dash", "zsh", "env"}
