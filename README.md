@@ -98,6 +98,12 @@ in `~/.config/mimeapps.list` always win.
 dialogs, "open with", printing and settings in Flatpak apps and Firefox, and
 gnome-keyring for stored passwords.
 
+## Power
+
+`/usr/share/polkit-1/rules.d/49-kennyde-power.rules` lets local admin (wheel) users suspend,
+hibernate and change screen brightness without a password prompt, so the power manager
+never asks for one (for example when its idle timer fires just after you unlock).
+
 ## Defaults for every user
 
 KennyDE's look and settings ship as system defaults, so a new user gets the

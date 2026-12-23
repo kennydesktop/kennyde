@@ -1,0 +1,16 @@
+// KennyDE: suspend, hibernate and screen brightness without a password prompt, for local
+// admin (wheel) users. Without this, the power manager's suspend can ask for a password when
+// it fires right after unlocking (the session isn't "active" yet for that moment).
+// License: GPL-3.0-or-later
+polkit.addRule(function (action, subject) {
+    var ids = [
+        "org.freedesktop.login1.suspend",
+        "org.freedesktop.login1.suspend-multiple-sessions",
+        "org.freedesktop.login1.hibernate",
+        "org.freedesktop.login1.hibernate-multiple-sessions",
+        "org.xfce.power.xfce4-pm-helper",
+        "org.xfce.power.backlight-helper"
+    ];
+    if (ids.indexOf(action.id) >= 0 && subject.local && subject.isInGroup("wheel"))
+        return polkit.Result.YES;
+});

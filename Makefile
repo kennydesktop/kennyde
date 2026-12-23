@@ -39,6 +39,7 @@ install:
 	install -Dm644 kennyde.desktop    $(DESTDIR)$(PREFIX)/share/xsessions/kennyde.desktop
 	install -Dm644 data/kennyde-mimeapps.list $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde-mimeapps.list
 	install -Dm644 data/kennyde-portals.conf $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/kennyde-portals.conf
+	install -Dm644 data/polkit/49-kennyde-power.rules $(DESTDIR)$(PREFIX)/share/polkit-1/rules.d/49-kennyde-power.rules
 	install -d $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde $(DESTDIR)$(DATADIR)/cairo-dock
 	cp -r defaults/xdg/. $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde/
 	cp -r defaults/cairo-dock/. $(DESTDIR)$(DATADIR)/cairo-dock/
@@ -55,6 +56,7 @@ uninstall:
 	rm -f $(DESTDIR)$(SYSCONFDIR)/xdg/autostart/kennyde-*.desktop $(DESTDIR)$(LIBDIR)/kennyde-xdg-autostart
 	rm -f $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde-mimeapps.list
 	rm -f $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/kennyde-portals.conf
+	rm -f $(DESTDIR)$(PREFIX)/share/polkit-1/rules.d/49-kennyde-power.rules
 	rm -rf $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde $(DESTDIR)$(DATADIR)/cairo-dock
 	rm -f $(DESTDIR)$(LIBDIR)/kennyde-wallpaper
 	rm -f $(DESTDIR)$(BINDIR)/kenny-menu $(DESTDIR)$(BINDIR)/kenny-volume-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray \
