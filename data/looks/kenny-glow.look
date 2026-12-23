@@ -1,0 +1,12 @@
+[Look]
+Name=Kenny Glow
+Comment=The original bright blue Kenny Glow
+GtkTheme=Kenny-Glow
+IconTheme=Kenny-Glow
+CursorTheme=Kenny-Glow-Cursors
+CursorSize=24
+OpenboxTheme=Kenny-Glow
+Glow=true
+Wallpaper=/usr/share/backgrounds/kennyde/kennyde-glow-2560x1600.jpg
+Font=Inter 11
+MonospaceFont=JetBrains Mono 11

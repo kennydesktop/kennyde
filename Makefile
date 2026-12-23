@@ -43,6 +43,8 @@ install:
 	install -d $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde $(DESTDIR)$(DATADIR)/cairo-dock
 	cp -r defaults/xdg/. $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde/
 	cp -r defaults/cairo-dock/. $(DESTDIR)$(DATADIR)/cairo-dock/
+	install -d $(DESTDIR)$(DATADIR)/looks
+	cp -r data/looks/. $(DESTDIR)$(DATADIR)/looks/
 	install -Dm644 data/kennyde.Xresources $(DESTDIR)$(DATADIR)/Xresources
 	sed -i 's|@LIBDIR@|$(LIBDIR)|; s|@DATADIR@|$(DATADIR)|' \
 		$(DESTDIR)$(PREFIX)/bin/kennyde-session $(DESTDIR)$(LIBDIR)/kennyde-autostart \
