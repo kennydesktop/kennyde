@@ -11,7 +11,7 @@ export XDG_SESSION_DESKTOP=KennyDE
 export DESKTOP_SESSION=kennyde
 # KennyDE's Applications Menu: ~/.config/menus/kenny-applications.menu (written by kenny-menu)
 export XDG_MENU_PREFIX=kenny-
-# KennyDE's default settings (Openbox, picom, GTK, xfsettingsd, PCManFM) live in
+# KennyDE's default settings (Openbox, picom, GTK, xsettingsd, PCManFM) live in
 # /etc/xdg/kennyde; your own files in ~/.config always win over them
 case ":${XDG_CONFIG_DIRS:-/etc/xdg}:" in
     *:/etc/xdg/kennyde:*) ;;

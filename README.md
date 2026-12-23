@@ -10,7 +10,7 @@
 
 KennyDE is a complete, lightweight X11 desktop put together from proven parts: Openbox
 for windows, Cairo-Dock with Cairo-Tray for the dock, menu and tray, picom for shadows
-and glow, xfsettingsd for settings, the Kenny Glow theme, and KennyDE Preferences as its
+and glow, xsettingsd for live theme and font settings, autorandr for monitors, the Kenny Glow theme, and KennyDE Preferences as its
 control center.
 
 - **One-command install** on Arch: builds everything that isn't in Arch's repos, sets up a
@@ -45,7 +45,7 @@ Everything starts from the standard XDG autostart folders (`~/.config/autostart/
 
 | Phase | KennyDE starts |
 |---|---|
-| Initialization | settings daemon (`xfsettingsd`), polkit agent |
+| Initialization | settings daemon (`xsettingsd`, via `kennyde-settings`), polkit agent |
 | WindowManager | compositor (`picom`, reading `~/.config/picom/picom.conf`) |
 | Panel | Cairo-Tray watcher (waits until it's on D-Bus) |
 | Desktop | Cairo-Dock |
@@ -110,7 +110,7 @@ KennyDE's look and settings ship as system defaults, so a new user gets the
 KennyDE desktop on first login:
 
 - `/etc/xdg/kennyde/`: Openbox (`openbox/rc.xml`, `menu.xml`), picom, GTK 3,
-  xfsettingsd (theme, icons, cursor, fonts), power manager, PCManFM. The session
+  xsettingsd (theme, icons, cursor, fonts), power manager, PCManFM. The session
   puts this folder first in `XDG_CONFIG_DIRS`, so each program reads it unless you
   have your own file in `~/.config`, which always wins.
 - `/usr/share/kennyde/cairo-dock/`: the KennyDE dock, copied to `~/.config/cairo-dock`

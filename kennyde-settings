@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""KennyDE settings daemon: runs xsettingsd with your settings.
+
+xsettingsd hands the GTK theme, icons, cursor and fonts to running apps
+(XSETTINGS), so a new look shows up without restarting them. KennyDE Preferences
+writes your file and tells xsettingsd to reload (SIGHUP).
+
+Your file:      ~/.config/xsettingsd/xsettingsd.conf
+KennyDE's:      /etc/xdg/kennyde/xsettingsd/xsettingsd.conf (used to start yours)
+On the first run your old Xfce settings (xfconf xsettings.xml), if any, are
+carried over. If xsettingsd isn't installed, xfsettingsd is used instead.
+License: GPL-3.0-or-later
+"""
+import os
+import shutil
+import sys
+import xml.etree.ElementTree as ET
+
+HOME = os.path.expanduser("~")
+CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
+USER_CONF = os.path.join(CONFIG, "xsettingsd", "xsettingsd.conf")
+XFCONF_XML = os.path.join(CONFIG, "xfce4", "xfconf", "xfce-perchannel-xml", "xsettings.xml")
+
+
+def system_conf():
+    for d in (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":"):
+        p = os.path.join(d, "xsettingsd", "xsettingsd.conf")
+        if d and os.path.isfile(p):
+            return p
+    return None
+
+
+def read_conf(path):
+    """{name: raw value text} from an xsettingsd file, in order."""
+    out = {}
+    try:
+        for line in open(path, encoding="utf-8"):
+            line = line.strip()
+            if line and not line.startswith("#"):
+                name, _, value = line.partition(" ")
+                out[name] = value.strip()
+    except OSError:
+        pass
+    return out
+
+
+def quote(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def xfconf_values(path):
+    """Your old Xfce xsettings, as xsettingsd values (only the ones that are set)."""
+    out = {}
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return out
+
+    def walk(el, prefix):
+        for c in el.findall("property"):
+            name = (prefix + "/" + c.get("name")).lstrip("/")
+            t, v = c.get("type"), c.get("value")
+            if v is not None and t == "string":
+                out[name] = quote(v)
+            elif v is not None and t in ("int", "uint", "bool"):
+                out[name] = {"true": "1", "false": "0"}.get(v, v)
+            walk(c, name)
+    walk(root, "")
+    return out
+
+
+def first_run():
+    values = read_conf(system_conf() or "")
+    values.update(xfconf_values(XFCONF_XML))
+    os.makedirs(os.path.dirname(USER_CONF), exist_ok=True)
+    with open(USER_CONF, "w", encoding="utf-8") as fh:
+        fh.write("# Your desktop look (written by KennyDE; KennyDE Preferences changes it)\n")
+        for k, v in values.items():
+            fh.write(f"{k} {v}\n")
+
+
+def main():
+    if shutil.which("xsettingsd"):
+        if not os.path.isfile(USER_CONF):
+            first_run()
+        os.execvp("xsettingsd", ["xsettingsd", "-c", USER_CONF])
+    if shutil.which("xfsettingsd"):
+        os.execvp("xfsettingsd", ["xfsettingsd"] + sys.argv[1:])
+    sys.exit("kennyde-settings: neither xsettingsd nor xfsettingsd is installed")
+
+
+if __name__ == "__main__":
+    main()

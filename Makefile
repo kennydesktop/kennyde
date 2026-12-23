@@ -25,6 +25,7 @@ install:
 	install -Dm755 kennyde-xdg-autostart $(DESTDIR)$(LIBDIR)/kennyde-xdg-autostart
 	install -Dm755 kennyde-compositor $(DESTDIR)$(LIBDIR)/kennyde-compositor
 	install -Dm755 kennyde-wallpaper  $(DESTDIR)$(LIBDIR)/kennyde-wallpaper
+	install -Dm755 kennyde-settings   $(DESTDIR)$(LIBDIR)/kennyde-settings
 	install -Dm755 bin/kenny-menu         $(DESTDIR)$(BINDIR)/kenny-menu
 	install -Dm755 bin/kenny-volume-tray  $(DESTDIR)$(BINDIR)/kenny-volume-tray
 	install -Dm755 bin/kenny-battery-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray
