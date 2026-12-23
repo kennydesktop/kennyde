@@ -2,6 +2,7 @@
 Type=Application
 Name=Arch-Update tray
 Comment=Started by KennyDE
+X-KennyDE-Provides=arch-update-tray
 Exec=arch-update --tray
 TryExec=arch-update
 OnlyShowIn=KennyDE;
