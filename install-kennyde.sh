@@ -31,6 +31,8 @@ PKGS=(
   "desktop-preferences|snekiepete/desktop-preferences|main"
 )
 [ $ROG = 1 ] && PKGS+=("kennyde-rog|kennydesktop/kennyde-rog|main")
+# laptops: the touchpad tray, when the machine has a touchpad
+grep -qi touchpad /proc/bus/input/devices 2>/dev/null && PKGS+=("touchpad-tray|snekiepete/touchpad-tray|main")
 
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 for entry in "${PKGS[@]}"; do
