@@ -1,0 +1,16 @@
+#!/bin/sh
+# Opens Cairo-Dock's settings window, like right-click > Cairo-Dock > Configure.
+# Uses the ShowConfig D-Bus command from KennyDE's Cairo-Dock plug-ins (the Dbus plug-in
+# must be turned on in the dock). License: GPL-3.0-or-later
+call() {
+    gdbus call --session --dest org.cairodock.CairoDock --object-path /org/cairodock/CairoDock \
+        --method org.cairodock.CairoDock.ShowConfig >/dev/null 2>&1
+}
+call && exit 0
+if ! pgrep -x -u "$(id -u)" cairo-dock >/dev/null; then
+    # no dock running: start it with its settings window open
+    exec cairo-dock -m
+fi
+msg="Couldn't open the dock settings. Turn on the dock's \"Dbus\" plug-in (right-click the dock > Cairo-Dock > Configure > Add-ons), or update KennyDE's Cairo-Dock plug-ins."
+command -v notify-send >/dev/null && notify-send -i cairo-dock "Dock Settings" "$msg" || echo "$msg" >&2
+exit 1

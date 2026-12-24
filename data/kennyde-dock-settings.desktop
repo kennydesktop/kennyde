@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Dock Settings
+Comment=Cairo-Dock's layout, look, applets and launchers
+Exec=kenny-dock-settings
+Icon=cairo-dock
+Categories=Settings;DesktopSettings;
+OnlyShowIn=KennyDE;

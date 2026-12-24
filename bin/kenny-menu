@@ -41,7 +41,7 @@ SECTIONS = [
     ("system", "System", "applications-system",
      ["GParted", "ROG Control Center", "NVIDIA X Server Settings", "Cairo-Dock"]),
     ("settings", "Settings", "preferences-system",
-     ["KennyDE Preferences", "Desktop Preferences", "Power Manager", "Display", "Mouse and Touchpad", "Keyboard",
+     ["KennyDE Preferences", "Desktop Preferences", "Dock Settings", "Power Manager", "Display", "Mouse and Touchpad", "Keyboard",
       "Advanced Network Configuration", "Notifications", "Online Accounts", "Passwords and Keys"]),
     # virtual machines: menu entries named "VM: <name>" (kenny-vm makes them); hidden when there are none
     ("vms", "VMs", "computer", ["VM: *"]),
