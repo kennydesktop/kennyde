@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""kenny-iconalias: give every KennyDE icon theme the odd names apps ask for.
+
+  kenny-iconalias            refresh the links for this user (run at login)
+  kenny-iconalias --list     say what would be linked, change nothing
+  kenny-iconalias --clean    remove every link this tool made
+
+For each installed icon theme whose index.theme says X-KennyDE-Aliases=true, every alias in
+icon-aliases.csv (plus the generated KennyDE tray names below) that the theme does not have is
+linked to the first target it does have, in ~/.local/share/icons/<theme>/<same folder>/. Icon
+lookups merge same-named theme folders, so the theme then answers to the alias; the theme's
+own files are never touched, and a theme that has the alias keeps its own picture.
+"""
+import os
+import sys
+
+HOME = os.path.expanduser("~")
+DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(HOME, ".local/share")
+USER_ICONS = os.path.join(DATA, "icons")
+LEDGER = os.path.join(USER_ICONS, ".kenny-iconalias")      # links made last time, one per line
+SYSTEM_DIRS = [d for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+HERE = os.path.dirname(os.path.realpath(__file__))
+LISTS = [os.path.join(d, "kennyde/icon-aliases.csv") for d in SYSTEM_DIRS] + [
+    os.path.join(HERE, "../data/icon-aliases.csv"),          # running from a checkout
+    os.path.join(DATA, "kennyde/icon-aliases.csv")]          # your own additions
+EXTS = (".png", ".svg", ".xpm")
+
+
+def generated():
+    """KennyDE tray names made from patterns: battery and volume levels, ROG GPU states."""
+    def vol(n):
+        return ("audio-volume-muted" if n == 0 else "audio-volume-low" if n <= 33 else
+                "audio-volume-medium" if n <= 66 else "audio-volume-high" if n <= 100 else
+                "audio-volume-overamplified;audio-volume-high")
+    out = {}
+    for n in range(101):
+        b = min(100, round(n / 10) * 10)
+        out[f"kenny-battery-{n}"] = f"battery-level-{b}"
+    for n in range(0, 101, 10):
+        out[f"kenny-battery-charging-{n}"] = f"battery-level-{n}-charging"
+    out["kenny-battery-missing"] = "battery-missing"
+    for n in range(151):
+        out[f"kenny-volume-{n}"] = out[f"kenny-volume-{n}-micmuted"] = vol(n)
+    out["kenny-volume-muted"] = out["kenny-volume-muted-micmuted"] = "audio-volume-muted"
+    for st, gpu in (("active", "nvidia"), ("sleeping", "intel"), ("off", "intel")):
+        out[f"rog-control-center-gpu-{st}"] = f"rog-tray-balanced-{gpu}"
+        for p in ("quiet", "balanced", "performance"):
+            out[f"rog-control-center-gpu-{st}-{p}"] = f"rog-tray-{p}-{gpu}"
+    return {k: v.split(";") for k, v in out.items()}
+
+
+def load_aliases():
+    al = generated()
+    for path in LISTS:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "," not in line:
+                        continue
+                    a, t = line.split(",", 1)
+                    al[a.strip()] = [x.strip() for x in t.split(";") if x.strip()]
+        except OSError:
+            pass
+    return al
+
+
+def _inherits(text):
+    for line in text.splitlines():
+        if line.startswith("Inherits="):
+            return [x.strip() for x in line[9:].split(",") if x.strip()]
+    return []
+
+
+INHERITS = {}
+
+
+def kennyde_themes():
+    """name -> list of theme folders (system ones) for themes that opt in."""
+    themes = {}
+    for base in [os.path.join(d, "icons") for d in SYSTEM_DIRS]:
+        try:
+            names = os.listdir(base)
+        except OSError:
+            continue
+        for n in names:
+            idx = os.path.join(base, n, "index.theme")
+            try:
+                with open(idx, encoding="utf-8", errors="replace") as fh:
+                    t = fh.read()
+            except OSError:
+                continue
+            if "X-KennyDE-Aliases=true" in t:
+                themes.setdefault(n, []).append(os.path.join(base, n))
+                INHERITS.setdefault(n, _inherits(t))
+    return themes
+
+
+def chain(name, themes):
+    """The theme, then the KennyDE themes it inherits from (e.g. Denim -> Cyan), in lookup order."""
+    out, todo = [], [name]
+    while todo:
+        n = todo.pop(0)
+        if n in out or n not in themes:
+            continue
+        out.append(n)
+        todo += INHERITS.get(n, [])
+    return out
+
+
+def index_theme(roots):
+    """icon name -> list of (relative folder, absolute file) across the theme's own folders."""
+    idx = {}
+    for root in roots:
+        for dp, dn, fn in os.walk(root):
+            rel = os.path.relpath(dp, root)
+            for f in fn:
+                stem, ext = os.path.splitext(f)
+                if ext in EXTS:
+                    idx.setdefault(stem, []).append((rel, os.path.join(dp, f)))
+    return idx
+
+
+def clean():
+    try:
+        with open(LEDGER) as fh:
+            for p in fh.read().split("\n"):
+                if p and os.path.islink(p):
+                    os.remove(p)
+        os.remove(LEDGER)
+    except OSError:
+        pass
+
+
+def main():
+    dry = "--list" in sys.argv
+    if "--clean" in sys.argv:
+        clean()
+        return
+    aliases = load_aliases()
+    themes = kennyde_themes()
+    made = []
+    if not dry:
+        clean()   # start fresh: themes and the list may have changed since last time
+    indexes = {n: index_theme(r) for n, r in themes.items()}
+    for name in sorted(themes):
+        idx = {}
+        for n in chain(name, themes):   # the theme's own pictures win over inherited ones
+            for k, v in indexes[n].items():
+                idx.setdefault(k, v)
+        n = 0
+        for alias, targets in aliases.items():
+            if alias in idx:
+                continue          # the theme has its own picture
+            tgt = next((t for t in targets if t in idx), None)
+            if tgt is None:
+                continue
+            for rel, src in idx[tgt]:
+                dst_dir = os.path.join(USER_ICONS, name, rel)
+                dst = os.path.join(dst_dir, alias + os.path.splitext(src)[1])
+                if dry:
+                    continue
+                os.makedirs(dst_dir, exist_ok=True)
+                if os.path.lexists(dst):
+                    if not os.path.islink(dst):
+                        continue  # a real file of yours; leave it
+                    os.remove(dst)
+                os.symlink(src, dst)
+                made.append(dst)
+            n += 1
+        print(f"{name}: {n} alias names {'would be ' if dry else ''}linked")
+    if not dry:
+        os.makedirs(USER_ICONS, exist_ok=True)
+        with open(LEDGER, "w") as fh:
+            fh.write("\n".join(made) + ("\n" if made else ""))
+
+
+if __name__ == "__main__":
+    main()

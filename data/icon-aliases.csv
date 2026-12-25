@@ -1,0 +1,48 @@
+# KennyDE icon aliases: names apps ask for -> icons a KennyDE theme may already have.
+# alias,targets   (targets: tried in order, ";"-separated; the first one the theme has is used)
+# kenny-iconalias links each missing alias to its target in every KennyDE theme (X-KennyDE-Aliases=true
+# in index.theme), in ~/.local/share/icons/<theme>/; a theme that already has the alias keeps its own.
+# Add a line here when an app asks for an odd name; every KennyDE theme picks it up at the next login.
+#
+# Arch-Update (tray state follows TrayIconStyle: blue, dark or light; -cb = colour-blind mode)
+arch-update-blue,arch-update-tray;arch-update
+arch-update-dark,arch-update-tray;arch-update
+arch-update-light,arch-update-tray;arch-update
+arch-update_updates-available-blue,arch-update-tray-available;software-update-available
+arch-update_updates-available-blue-cb,arch-update-tray-available;software-update-available
+arch-update_updates-available-dark,arch-update-tray-available;software-update-available
+arch-update_updates-available-dark-cb,arch-update-tray-available;software-update-available
+arch-update_updates-available-light,arch-update-tray-available;software-update-available
+arch-update_updates-available-light-cb,arch-update-tray-available;software-update-available
+# Blueman (tray: on, a device connected, off)
+blueman-tray,bluetooth-active;bluetooth
+blueman-active,bluetooth-connected;bluetooth-active
+blueman-disabled,bluetooth-disabled
+blueman,bluetooth-active;bluetooth
+blueman-device,bluetooth-active;bluetooth
+blueman-adapters,bluetooth-active;bluetooth
+# apps whose menu entries use reverse-domain or packaged names
+org.flameshot.Flameshot,flameshot
+flameshot-tray,flameshot
+org.gnome.seahorse.Application,seahorse
+org.xfce.taskmanager,xfce4-taskmanager
+lxtask,xfce4-taskmanager
+org.xfce.ristretto,ristretto;image-viewer
+gnome-online-accounts-gtk,gnome-online-accounts
+preferences-system-network,nm-connection-editor
+org.xfce.notification,notification;preferences-system-notifications
+org.xfce.powermanager,kenny-power-manager;xfce4-power-manager;battery-full-charging
+xfce4-power-manager,kenny-power-manager
+xfce4-power-manager-settings,kenny-power-manager;xfce4-power-manager
+org.remmina.Remmina,remmina
+remmina,org.remmina.Remmina
+multimedia-volume-control,pavucontrol;org.pulseaudio.pavucontrol
+org.pulseaudio.pavucontrol,pavucontrol
+masterpdfeditor5,masterpdfeditor
+net.code-industry.masterpdfeditor5,masterpdfeditor
+# KennyDE's own names
+kenny-games,applications-games
+touchpad-tray-on,touchpad-enabled
+touchpad-tray-off,touchpad-disabled
+steam_tray_mono,steam-tray;steam
+nm-device-wireless,nm-signal-100;network-wireless-signal-excellent

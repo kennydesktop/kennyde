@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=KennyDE Icon Names
+Comment=Links the odd icon names apps ask for into KennyDE icon themes (kenny-iconalias) (KennyDE core)
+Exec=@BINDIR@/kenny-iconalias
+OnlyShowIn=KennyDE;
+X-GNOME-Autostart-Phase=Initialization
