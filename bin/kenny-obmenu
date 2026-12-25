@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""kenny-obmenu: Openbox pipe menu with the same sections and apps as the Applications menu
+(kenny-menu's layout, with your changes from KennyDE Preferences > Menu), then KennyDE
+Preferences and Log Out. Used by the "Same as the Applications menu" right-click menu:
+    <menu id="root-menu" label="KennyDE" execute="kenny-obmenu" />
+License: GPL-3.0-or-later
+"""
+import json
+import os
+import subprocess
+import sys
+
+# Openbox reads this program's output as the menu: keep every other message (GTK, X) out of it
+os.dup2(os.open(os.devnull, os.O_WRONLY), 2)
+from xml.sax.saxutils import escape, quoteattr
+
+import gi
+gi.require_version("Gio", "2.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, Gio, Gtk  # noqa: E402
+
+ICON_SIZE = 24
+_theme = None
+
+
+def icon_path(gicon_or_name):
+    """A file for the icon (Openbox shows icons from files), or "" if none."""
+    global _theme
+    try:
+        if _theme is None:
+            # no screen (started outside the desktop): no icons, and nothing printed but the menu
+            _theme = Gtk.IconTheme.get_default() if Gdk.Screen.get_default() else False
+        if not _theme:
+            return ""
+        if isinstance(gicon_or_name, str):
+            info = _theme.lookup_icon(gicon_or_name, ICON_SIZE, 0) if gicon_or_name else None
+        else:
+            info = _theme.lookup_by_gicon(gicon_or_name, ICON_SIZE, 0) if gicon_or_name else None
+        return info.get_filename() if info else ""
+    except Exception:
+        return ""
+
+
+def attr_icon(path):
+    return f" icon={quoteattr(path)}" if path else ""
+
+
+def app_item(a):
+    try:
+        info = Gio.DesktopAppInfo.new(a["id"])
+    except TypeError:
+        info = None
+    icon = icon_path(info.get_icon()) if info else ""
+    app_id = a["id"][:-8] if a["id"].endswith(".desktop") else a["id"]
+    return (f'<item label={quoteattr(a["label"])}{attr_icon(icon)}><action name="Execute">'
+            f'<command>gtk-launch {escape(app_id)}</command></action></item>')
+
+
+def main():
+    out = ["<openbox_pipe_menu>"]
+    try:
+        data = json.loads(subprocess.run(["kenny-menu", "--json"], capture_output=True, text=True).stdout)
+    except (OSError, ValueError):
+        data = {"sections": [], "apps": []}
+    apps = [a for a in data["apps"] if not a["hidden"]]
+    for sec in data["sections"]:
+        mine = [a for a in apps if a["section"] == sec["id"]]
+        if not mine:
+            continue
+        out.append(f'<menu id={quoteattr("kenny-" + sec["id"])} label={quoteattr(sec["title"])}{attr_icon(icon_path(sec.get("icon", "")))}>')
+        for b in sec.get("subs", []):
+            sub = [a for a in mine if a.get("sub") == b["id"]]
+            if sub:
+                out.append(f'<menu id={quoteattr("kenny-" + sec["id"] + "-" + b["id"])} label={quoteattr(b["title"])}{attr_icon(icon_path(b.get("icon", "")))}>')
+                out += [app_item(a) for a in sub]
+                out.append("</menu>")
+        out += [app_item(a) for a in mine if not a.get("sub")]
+        out.append("</menu>")
+    out.append("<separator/>")
+    out.append(f'<item label="KennyDE Preferences"{attr_icon(icon_path("kennyde-preferences"))}><action name="Execute">'
+               '<command>kennyde-preferences</command></action></item>')
+    out.append(f'<item label="Log Out"{attr_icon(icon_path("system-log-out"))}><action name="Exit"><prompt>yes</prompt></action></item>')
+    out.append("</openbox_pipe_menu>")
+    print("\n".join(out))
+
+
+if __name__ == "__main__":
+    main()

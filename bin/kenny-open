@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""kenny-open ROLE: starts your default app for ROLE, the one picked in KennyDE Preferences >
+Default Apps, so menus can say "Web Browser" instead of naming a browser.
+
+Roles: browser, email, files, terminal, editor, images, music, video, pdf, archives, lock
+(lock: lock the screen with light-locker, else LightDM).
+License: GPL-3.0-or-later
+"""
+import os
+import shutil
+import subprocess
+import sys
+
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio  # noqa: E402
+
+HOME = os.path.expanduser("~")
+CONFIG = os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config")
+ROLES = {
+    "browser": "x-scheme-handler/https", "email": "x-scheme-handler/mailto", "files": "inode/directory",
+    "editor": "text/plain", "images": "image/png", "music": "audio/mpeg", "video": "video/mp4",
+    "pdf": "application/pdf", "archives": "application/zip",
+}
+NAMES = {"browser": "web browser", "email": "email app", "files": "file manager", "editor": "text editor",
+         "images": "image viewer", "music": "music player", "video": "video player", "pdf": "PDF viewer",
+         "archives": "archive manager", "terminal": "terminal"}
+
+
+def complain(role):
+    msg = f"No {NAMES.get(role, role)} is set: pick one in KennyDE Preferences > Default Apps."
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-i", "dialog-information", "KennyDE", msg])
+    sys.exit(msg)
+
+
+def terminal():
+    """The first terminal in xdg-terminals.list (yours, then KennyDE's), else any there is."""
+    dirs = [CONFIG] + (os.environ.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":")
+    for d in dirs:
+        try:
+            for line in open(os.path.join(d, "xdg-terminals.list"), encoding="utf-8"):
+                t = line.strip()
+                if t and not t.startswith("#"):
+                    try:
+                        app = Gio.DesktopAppInfo.new(t)
+                    except TypeError:
+                        app = None
+                    if app:
+                        return app
+        except OSError:
+            pass
+    return None
+
+
+def main():
+    role = (sys.argv[1:] or [""])[0]
+    if role == "lock":
+        for cmd in (["light-locker-command", "-l"], ["dm-tool", "lock"], ["xdg-screensaver", "lock"]):
+            if shutil.which(cmd[0]) and subprocess.run(cmd).returncode == 0:
+                return
+        sys.exit("kenny-open: no screen locker found")
+    if role == "terminal":
+        app = terminal()
+        if app is None:
+            for t in ("xterm", "x-terminal-emulator"):
+                if shutil.which(t):
+                    os.execvp(t, [t])
+            complain(role)
+        app.launch([], None)
+        return
+    if role not in ROLES:
+        sys.exit(__doc__)
+    app = Gio.AppInfo.get_default_for_type(ROLES[role], False)
+    if app is None:
+        complain(role)
+    files = [Gio.File.new_for_path(HOME)] if role == "files" else []
+    app.launch(files, None)
+
+
+if __name__ == "__main__":
+    main()

@@ -32,6 +32,8 @@ install:
 	install -Dm755 bin/kenny-fnkey         $(DESTDIR)$(BINDIR)/kenny-fnkey
 	install -Dm755 bin/kennyde-keybinds    $(DESTDIR)$(BINDIR)/kennyde-keybinds
 	install -Dm755 bin/kenny-dock-settings $(DESTDIR)$(BINDIR)/kenny-dock-settings
+	install -Dm755 bin/kenny-open         $(DESTDIR)$(BINDIR)/kenny-open
+	install -Dm755 bin/kenny-obmenu       $(DESTDIR)$(BINDIR)/kenny-obmenu
 	install -Dm644 data/kennyde-dock-settings.desktop $(DESTDIR)$(PREFIX)/share/applications/kennyde-dock-settings.desktop
 	install -Dm644 openbox/kennyde-keybinds.xml $(DESTDIR)$(DATADIR)/openbox/kennyde-keybinds.xml
 	install -Dm644 systemd/user/kenny-menu-sync.path    $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.path
@@ -66,7 +68,8 @@ uninstall:
 	rm -f $(DESTDIR)$(LIBDIR)/kennyde-wallpaper
 	rm -f $(DESTDIR)$(BINDIR)/kenny-menu $(DESTDIR)$(BINDIR)/kenny-volume-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray \
 	      $(DESTDIR)$(BINDIR)/kenny-fnkey $(DESTDIR)$(BINDIR)/kennyde-keybinds \
-	      $(DESTDIR)$(BINDIR)/kenny-dock-settings $(DESTDIR)$(PREFIX)/share/applications/kennyde-dock-settings.desktop
+	      $(DESTDIR)$(BINDIR)/kenny-dock-settings $(DESTDIR)$(PREFIX)/share/applications/kennyde-dock-settings.desktop \
+	      $(DESTDIR)$(BINDIR)/kenny-open $(DESTDIR)$(BINDIR)/kenny-obmenu
 	rm -rf $(DESTDIR)$(DATADIR)/openbox
 	rm -f $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.path $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.service
 	rm -rf $(DESTDIR)$(DATADIR)/autostart-user
