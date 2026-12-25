@@ -69,9 +69,24 @@ def xfconf_values(path):
     return out
 
 
-def first_run():
-    values = read_conf(system_conf() or "")
-    values.update(xfconf_values(XFCONF_XML))
+def fix_values(values):
+    """Values that mean something else to xsettingsd than to Xfce: Xft/DPI is in 1024ths of
+    a dot per inch (Xfce stores 96, or -1 for "the X server's"). A plain 96 would make all
+    text microscopic, so it is scaled; -1 or 0 is left out (GTK then uses the X server's DPI)."""
+    dpi = values.get("Xft/DPI")
+    if dpi is not None:
+        try:
+            n = int(dpi)
+        except ValueError:
+            n = 0
+        if n <= 0:
+            del values["Xft/DPI"]
+        elif n < 1024 * 10:          # a plain DPI (below 10 dpi once read as 1024ths: never real)
+            values["Xft/DPI"] = str(n * 1024)
+    return values
+
+
+def write_conf(values):
     os.makedirs(os.path.dirname(USER_CONF), exist_ok=True)
     with open(USER_CONF, "w", encoding="utf-8") as fh:
         fh.write("# Your desktop look (written by KennyDE; KennyDE Preferences changes it)\n")
@@ -79,10 +94,25 @@ def first_run():
             fh.write(f"{k} {v}\n")
 
 
+def first_run():
+    values = read_conf(system_conf() or "")
+    values.update(xfconf_values(XFCONF_XML))
+    write_conf(fix_values(values))
+
+
+def repair():
+    """Fix a file written before fix_values existed (or edited by hand)."""
+    values = read_conf(USER_CONF)
+    if fix_values(dict(values)) != values:
+        write_conf(fix_values(values))
+
+
 def main():
     if shutil.which("xsettingsd"):
         if not os.path.isfile(USER_CONF):
             first_run()
+        else:
+            repair()
         os.execvp("xsettingsd", ["xsettingsd", "-c", USER_CONF])
     if shutil.which("xfsettingsd"):
         os.execvp("xfsettingsd", ["xfsettingsd"] + sys.argv[1:])
