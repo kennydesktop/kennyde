@@ -15,7 +15,8 @@ kenny-menu whenever a menu entry is added or removed, so new games show up by th
 
 Your own changes (KennyDE Preferences > Menu writes them) are in ~/.config/kennyde/menu.conf:
   [Hidden]  apps to leave out        [Shown]    apps KennyDE hides that you want back
-  [Moved]   App Name = section id    [Renamed]  App Name = name to show in menus
+  [Moved]   App Name = section id, or section id/sub-menu id (e.g. internet/remmina)
+  [Renamed] App Name = name to show in menus
 (a rename is a copy of the app's menu entry in ~/.local/share/applications, marked
 X-KennyDE-Renamed, removed again when you undo the rename).
 
@@ -115,9 +116,9 @@ def user_conf():
     except configparser.Error:
         pass
     get = lambda sec: dict(c[sec]) if c.has_section(sec) else {}  # noqa: E731
-    sections = {sid for sid, *_ in SECTIONS}
+    places = {sid for sid, *_ in SECTIONS} | {f"{sid}/{sub}" for sid, subs in SUBMENUS.items() for sub, *_ in subs}
     return {"hidden": set(get("Hidden")), "shown": set(get("Shown")),
-            "moved": {k: v for k, v in get("Moved").items() if v in sections},
+            "moved": {k: v for k, v in get("Moved").items() if v in places},
             "renamed": {k: v for k, v in get("Renamed").items() if v}}
 
 
@@ -250,7 +251,8 @@ def apply_renames(renamed):
 def place(name, cats, moved):
     """Where an app goes: (section id, sub-menu id or None)."""
     if name in moved:
-        return moved[name], None
+        sid, _, sub = moved[name].partition("/")
+        return sid, (sub or None)
     sub = next(((s, b) for s, subs in SUBMENUS.items() for b, _, _, pats in subs if matches(name, pats)), None)
     if sub:
         return sub
@@ -278,13 +280,15 @@ def list_json():
             continue
         done.add(name)
         sid, sub = place(name, cats, conf["moved"])
-        dsid, _ = place(name, cats, {})
+        dsid, dsub = place(name, cats, {})
         apps.append({"id": fid, "name": name, "label": conf["renamed"].get(name, name),
                      "section": sid, "sub": sub, "hidden": is_hidden(name, conf),
-                     "default_section": dsid, "default_hidden": is_hidden(name, none)})
+                     "default_section": dsid, "default_sub": dsub, "default_hidden": is_hidden(name, none)})
     apps.sort(key=lambda a: a["label"].lower())
     print(json.dumps({"conf": USER_CONF,
-                      "sections": [{"id": sid, "title": t, "icon": i} for sid, t, i, _ in SECTIONS],
+                      "sections": [{"id": sid, "title": t, "icon": i,
+                                    "subs": [{"id": b, "title": bt} for b, bt, _, _ in SUBMENUS.get(sid, [])]}
+                                   for sid, t, i, _ in SECTIONS],
                       "apps": apps}, indent=1))
 
 
