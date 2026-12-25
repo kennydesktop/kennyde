@@ -61,6 +61,8 @@ Four sets share one list of names and differ only in finish; colours below are r
 
 **Family rules**: Denim is a recolour of Cyan, so every Cyan icon gets a Denim twin. Faceted and Cabochon share shapes; icons with no gem surface (some tray symbols) may be identical in both.
 
+**States (on/off, up to date / updates available)**: Kenny Glow marks a state with a badge (check, download arrow, lock). The gemstone sets never use badges for states: the stone changes colour instead (e.g. Arch-Update: sapphire when up to date, ruby when updates are available).
+
 ## ChatGPT instructions
 
 Set the brief once per project (ChatGPT Project instructions or the first message), then send one short prompt per batch; attach 3–4 approved icons from the same set as style references every time.
