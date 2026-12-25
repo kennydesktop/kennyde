@@ -150,3 +150,8 @@ The logo, icons, login badge and wallpapers are in their own repo,
 ## License
 
 GPL-3.0-or-later
+
+## Docs
+
+- [KennyOS and KennyDE plan](docs/plan.md): mission, scope, phases and decisions.
+- [KennyDE icon set standard](docs/icon-standard.md): how every KennyDE icon set is drawn, named and delivered.
