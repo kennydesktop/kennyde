@@ -17,6 +17,8 @@ Your own changes (KennyDE Preferences > Menu writes them) are in ~/.config/kenny
   [Hidden]  apps to leave out        [Shown]    apps KennyDE hides that you want back
   [Moved]   App Name = section id, or section id/sub-menu id (e.g. internet/remmina)
   [Renamed] App Name = name to show in menus
+  [Sections] id = Name|icon     rename one of KennyDE's sections, or add your own (after KennyDE's)
+  [Submenus] section/id = Name|icon     the same for sub-menus
 (a rename is a copy of the app's menu entry in ~/.local/share/applications, marked
 X-KennyDE-Renamed, removed again when you undo the rename).
 
@@ -107,14 +109,51 @@ def matches(name, pats):
     return any(name.startswith(p[:-1]) if p.endswith("*") else name == p for p in pats)
 
 
+BUILTIN_SECTIONS = [(sid, t, i) for sid, t, i, _ in SECTIONS]
+BUILTIN_SUBS = {(sid, b): (t, i) for sid, subs in SUBMENUS.items() for b, t, i, _ in subs}
+SAFE_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+
+
+def apply_sections(c):
+    """Your section and sub-menu names and icons, and the ones you added ([Sections], [Submenus])."""
+    get = lambda sec: dict(c[sec]) if c.has_section(sec) else {}  # noqa: E731
+    split = lambda v: ((v or "").split("|", 1) + [""])[:2]  # noqa: E731
+    for sid, val in get("Sections").items():
+        title, icon = split(val)
+        if not title.strip() or not SAFE_ID.match(sid):
+            continue
+        for k, (s2, t, i, pats) in enumerate(SECTIONS):
+            if s2 == sid:
+                SECTIONS[k] = (sid, title.strip(), icon.strip() or i, pats)
+                break
+        else:  # yours: after KennyDE's sections, before VMs
+            at = next((k for k, x in enumerate(SECTIONS) if x[0] == "vms"), len(SECTIONS))
+            SECTIONS.insert(at, (sid, title.strip(), icon.strip() or "folder", []))
+    ids = {x[0] for x in SECTIONS}
+    for key, val in get("Submenus").items():
+        sid, _, sub = key.partition("/")
+        title, icon = split(val)
+        if sid not in ids or not SAFE_ID.match(sub or "-") or not title.strip():
+            continue
+        subs = SUBMENUS.setdefault(sid, [])
+        for k, (b, t, i, pats) in enumerate(subs):
+            if b == sub:
+                subs[k] = (sub, title.strip(), icon.strip() or i, pats)
+                break
+        else:
+            subs.append((sub, title.strip(), icon.strip() or "folder", []))
+
+
 def user_conf():
-    """Your changes: {"hidden": set, "shown": set, "moved": {name: section}, "renamed": {name: new}}."""
+    """Your changes: {"hidden": set, "shown": set, "moved": {name: section}, "renamed": {name: new}}.
+    Also applies your section and sub-menu names (and the ones you added) to SECTIONS/SUBMENUS."""
     c = configparser.ConfigParser(allow_no_value=True, delimiters=("=",), interpolation=None, strict=False)
     c.optionxform = str
     try:
         c.read(USER_CONF, encoding="utf-8")
     except configparser.Error:
         pass
+    apply_sections(c)
     get = lambda sec: dict(c[sec]) if c.has_section(sec) else {}  # noqa: E731
     places = {sid for sid, *_ in SECTIONS} | {f"{sid}/{sub}" for sid, subs in SUBMENUS.items() for sub, *_ in subs}
     return {"hidden": set(get("Hidden")), "shown": set(get("Shown")),
@@ -286,8 +325,13 @@ def list_json():
                      "default_section": dsid, "default_sub": dsub, "default_hidden": is_hidden(name, none)})
     apps.sort(key=lambda a: a["label"].lower())
     print(json.dumps({"conf": USER_CONF,
-                      "sections": [{"id": sid, "title": t, "icon": i,
-                                    "subs": [{"id": b, "title": bt} for b, bt, _, _ in SUBMENUS.get(sid, [])]}
+                      "sections": [{"id": sid, "title": t, "icon": i, "builtin": sid in dict((x[0], 1) for x in BUILTIN_SECTIONS),
+                                    "default_title": next((bt for b, bt, _ in BUILTIN_SECTIONS if b == sid), t),
+                                    "default_icon": next((bi for b, _, bi in BUILTIN_SECTIONS if b == sid), i),
+                                    "subs": [{"id": b, "title": bt, "icon": bi, "builtin": (sid, b) in BUILTIN_SUBS,
+                                              "default_title": BUILTIN_SUBS.get((sid, b), (bt, bi))[0],
+                                              "default_icon": BUILTIN_SUBS.get((sid, b), (bt, bi))[1]}
+                                             for b, bt, bi, _ in SUBMENUS.get(sid, [])]}
                                    for sid, t, i, _ in SECTIONS],
                       "apps": apps}, indent=1))
 
@@ -369,7 +413,8 @@ def main():
                     '      <Include>'] + [f'        <Filename>{escape(fid)}</Filename>' for fid, _ in subplaced[(sid, sub)]] + \
                    ['      </Include>']
             # the app the sub-menu is named after first (Remmina itself), then the rest A-Z
-            first = [fid for fid, n in subplaced[(sid, sub)] if n == stitle]
+            lead_name = BUILTIN_SUBS.get((sid, sub), (stitle, None))[0]   # named after an app (Remmina)
+            first = [fid for fid, n in subplaced[(sid, sub)] if n in (stitle, lead_name)]
             if first:
                 xml += ['      <Layout>', f'        <Filename>{escape(first[0])}</Filename>',
                         '        <Separator/>', '        <Merge type="files"/>', '      </Layout>']
