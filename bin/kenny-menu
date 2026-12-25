@@ -13,18 +13,29 @@ of the menu only: nothing is uninstalled, and they still run from a terminal.
 Installed games go in Games > Library (Kenny Glow cartridge icon); kenny-menu-sync.path re-runs
 kenny-menu whenever a menu entry is added or removed, so new games show up by themselves.
 
+Your own changes (KennyDE Preferences > Menu writes them) are in ~/.config/kennyde/menu.conf:
+  [Hidden]  apps to leave out        [Shown]    apps KennyDE hides that you want back
+  [Moved]   App Name = section id    [Renamed]  App Name = name to show in menus
+(a rename is a copy of the app's menu entry in ~/.local/share/applications, marked
+X-KennyDE-Renamed, removed again when you undo the rename).
+
 Usage: kenny-menu            write the menu (and show where each app went)
+       kenny-menu --json     list the sections and every app (where it goes, hidden or not)
        kenny-menu --undo     remove it (back to the system menu)
 """
 import configparser
 import glob
+import json
 import os
+import re
 import sys
 from xml.sax.saxutils import escape
 
 HOME = os.path.expanduser("~")
 MENU = os.path.join(HOME, ".config", "menus", "kenny-applications.menu")
 DIRS = os.path.join(HOME, ".local", "share", "desktop-directories")
+USER_CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "kennyde", "menu.conf")
+USER_APPS = os.path.join(HOME, ".local", "share", "applications")
 
 # section id: (menu name, icon, app names; a name ending in * matches the beginning)
 SECTIONS = [
@@ -39,7 +50,7 @@ SECTIONS = [
     ("accessories", "Accessories", "applications-accessories",
      ["ROXTerm", "L3afpad", "PCMan File Manager", "Task Manager", "Arch-Update"]),
     ("system", "System", "applications-system",
-     ["GParted", "ROG Control Center", "NVIDIA X Server Settings", "Cairo-Dock"]),
+     ["GParted", "ROG Control Center", "NVIDIA X Server Settings"]),
     ("settings", "Settings", "preferences-system",
      ["KennyDE Preferences", "Desktop Preferences", "Dock Settings", "Power Manager", "Display", "Mouse and Touchpad", "Keyboard",
       "Advanced Network Configuration", "Notifications", "Online Accounts", "Passwords and Keys"]),
@@ -62,7 +73,8 @@ BY_CATEGORY = {"Network": "internet", "Office": "office", "AudioVideo": "multime
 FIRST_CATEGORIES = {"Game"}
 # a section's own app listed first, then a separator, then the rest A-Z
 SECTION_FIRST = {"games": "Steam"}
-HIDE = ["Hardware Locality*", "Avahi*", "Qt V4L2*", "CMake", "Vim", "UXTerm", "XTerm", "Cairo-Dock (Fallback Mode)", "About Xfce",
+# Cairo-Dock starts by itself at login; its settings are Settings > Dock Settings
+HIDE = ["Hardware Locality*", "Avahi*", "Qt V4L2*", "CMake", "Vim", "UXTerm", "XTerm", "Cairo-Dock", "Cairo-Dock (Fallback Mode)", "About Xfce",
         "Settings Editor", "Settings Manager", "Accessibility", "Color Profiles", "Default Applications",
         "Preferred Applications", "File Manager", "Terminal Emulator", "Mail Reader", "Web Browser",
         "Appearance"]
@@ -94,8 +106,24 @@ def matches(name, pats):
     return any(name.startswith(p[:-1]) if p.endswith("*") else name == p for p in pats)
 
 
+def user_conf():
+    """Your changes: {"hidden": set, "shown": set, "moved": {name: section}, "renamed": {name: new}}."""
+    c = configparser.ConfigParser(allow_no_value=True, delimiters=("=",), interpolation=None, strict=False)
+    c.optionxform = str
+    try:
+        c.read(USER_CONF, encoding="utf-8")
+    except configparser.Error:
+        pass
+    get = lambda sec: dict(c[sec]) if c.has_section(sec) else {}  # noqa: E731
+    sections = {sid for sid, *_ in SECTIONS}
+    return {"hidden": set(get("Hidden")), "shown": set(get("Shown")),
+            "moved": {k: v for k, v in get("Moved").items() if v in sections},
+            "renamed": {k: v for k, v in get("Renamed").items() if v}}
+
+
 def desktop_files():
-    """(desktop-file id, Name, Categories) for every visible app; user copies win."""
+    """(desktop-file id, Name, Categories, shown name) for every visible app; user copies win.
+    Name is the app's own name (what the rules match), also when you renamed it."""
     seen, out = set(), []
     dirs = [os.path.join(HOME, ".local", "share", "applications")] + \
         [os.path.join(d, "applications") for d in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")]
@@ -115,8 +143,17 @@ def desktop_files():
                 continue
             if e.get("Type", "Application") != "Application":
                 continue
-            out.append((fid, e.get("Name", fid), [x for x in e.get("Categories", "").split(";") if x]))
+            shown = e.get("Name", fid)
+            out.append((fid, e.get("X-KennyDE-Renamed", shown), [x for x in e.get("Categories", "").split(";") if x], shown))
     return out
+
+
+def _with_name(txt, orig, new):
+    """A desktop entry's text showing `new` as its name (marked with the original one)."""
+    txt = re.sub(r"^Name(\[[^\]]*\])?=.*\n", "", txt, flags=re.M)
+    txt = re.sub(r"^X-KennyDE-Renamed=.*\n", "", txt, flags=re.M)
+    txt = re.sub(r"^\[Desktop Entry\]\n", f"[Desktop Entry]\nName={new}\nX-KennyDE-Renamed={orig}\n", txt, count=1, flags=re.M)
+    return txt
 
 
 # Native Linux games name their own windows; Proton games are steam_app_<appid>.
@@ -126,12 +163,11 @@ NATIVE_WINDOWS = {
 }
 
 
-def show_xfce_tools():
+def show_xfce_tools(renamed=None):
     """Xfce's settings tools say OnlyShowIn=XFCE; KennyDE isn't Xfce, so the menu drops them. Write a
     copy without that line to ~/.local/share/applications (marked X-KennyDE-ShowEverywhere), refresh
     it when the system file changes, and remove copies that are no longer needed."""
-    import re
-    user = os.path.join(HOME, ".local", "share", "applications")
+    user = USER_APPS
     os.makedirs(user, exist_ok=True)
     wanted = set()
     for d in [os.path.join(x, "applications") for x in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")]:
@@ -154,6 +190,9 @@ def show_xfce_tools():
                 continue                       # the user's own copy: leave it
             wanted.add(fid)
             new = re.sub(r"^(OnlyShowIn|NotShowIn)=.*\n", "", txt, flags=re.M).rstrip("\n") + "\nX-KennyDE-ShowEverywhere=true\n"
+            orig = name.group(1).strip() if name else ""
+            if renamed and orig in renamed:
+                new = _with_name(new, orig, renamed[orig])
             if not os.path.exists(dst) or open(dst, encoding="utf-8").read() != new:
                 with open(dst, "w", encoding="utf-8") as fh:
                     fh.write(new)
@@ -166,11 +205,93 @@ def show_xfce_tools():
                 pass
 
 
+def apply_renames(renamed):
+    """Your renames: a copy of each renamed app's menu entry with the new name (Xfce tools' copies
+    are renamed by show_xfce_tools). Copies of renames you undid are removed. Files are written only
+    when their text changes, so kenny-menu-sync (which watches these folders) settles at once."""
+    os.makedirs(USER_APPS, exist_ok=True)
+    wanted = set()
+    dirs = [os.path.join(x, "applications") for x in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if x]
+    for d in dirs:
+        for f in sorted(glob.glob(os.path.join(d, "**", "*.desktop"), recursive=True)):
+            fid = os.path.relpath(f, d).replace("/", "-")
+            if fid in wanted:
+                continue
+            try:
+                txt = open(f, encoding="utf-8").read()
+            except OSError:
+                continue
+            m = re.search(r"^Name=(.*)$", txt, re.M)
+            if not m or m.group(1).strip() not in renamed:
+                continue
+            dst = os.path.join(USER_APPS, fid)
+            have = open(dst, encoding="utf-8").read() if os.path.exists(dst) else None
+            if have is not None and "X-KennyDE-Renamed" not in have:
+                continue                       # your own copy: leave it
+            if have is not None and "X-KennyDE-ShowEverywhere" in have:
+                wanted.add(fid)                # an Xfce tool: show_xfce_tools renames it
+                continue
+            orig = m.group(1).strip()
+            new = _with_name(txt, orig, renamed[orig])
+            wanted.add(fid)
+            if have != new:
+                with open(dst, "w", encoding="utf-8") as fh:
+                    fh.write(new)
+    for f in glob.glob(os.path.join(USER_APPS, "*.desktop")):
+        try:
+            txt = open(f, encoding="utf-8").read()
+        except OSError:
+            continue
+        if os.path.basename(f) in wanted or "X-KennyDE-Renamed" not in txt or "X-KennyDE-ShowEverywhere" in txt:
+            continue
+        os.remove(f)
+
+
+def place(name, cats, moved):
+    """Where an app goes: (section id, sub-menu id or None)."""
+    if name in moved:
+        return moved[name], None
+    sub = next(((s, b) for s, subs in SUBMENUS.items() for b, _, _, pats in subs if matches(name, pats)), None)
+    if sub:
+        return sub
+    sid = next((s for s, _, _, pats in SECTIONS if matches(name, pats)), None)
+    csub = next((SUBMENU_BY_CATEGORY[c] for c in cats if c in SUBMENU_BY_CATEGORY), None)
+    if not sid and csub:                 # e.g. every installed game -> Games > Library
+        return csub
+    if not sid:
+        # a game is a game even if it also lists Network etc. (Steam's game shortcuts do)
+        first = [c for c in cats if c in FIRST_CATEGORIES] + [c for c in cats if c not in FIRST_CATEGORIES]
+        sid = next((BY_CATEGORY[c] for c in first if c in BY_CATEGORY), "accessories")
+    return sid, None
+
+
+def is_hidden(name, conf):
+    return name in conf["hidden"] or (matches(name, HIDE) and name not in conf["shown"])
+
+
+def list_json():
+    conf = user_conf()
+    none = {"hidden": set(), "shown": set(), "moved": {}, "renamed": {}}
+    apps, done = [], set()
+    for fid, name, cats, shown in desktop_files():
+        if name in done:
+            continue
+        done.add(name)
+        sid, sub = place(name, cats, conf["moved"])
+        dsid, _ = place(name, cats, {})
+        apps.append({"id": fid, "name": name, "label": conf["renamed"].get(name, name),
+                     "section": sid, "sub": sub, "hidden": is_hidden(name, conf),
+                     "default_section": dsid, "default_hidden": is_hidden(name, none)})
+    apps.sort(key=lambda a: a["label"].lower())
+    print(json.dumps({"conf": USER_CONF,
+                      "sections": [{"id": sid, "title": t, "icon": i} for sid, t, i, _ in SECTIONS],
+                      "apps": apps}, indent=1))
+
+
 def tag_steam_windows():
     """Steam's game shortcuts don't say which window is the game's. Proton games' windows are
     named steam_app_<appid>, so add StartupWMClass=steam_app_<appid>: the dock then matches the
     running game to its shortcut and shows the game's icon instead of the window's own."""
-    import re
     for f in glob.glob(os.path.join(HOME, ".local", "share", "applications", "*.desktop")):
         try:
             s = open(f, encoding="utf-8").read()
@@ -200,34 +321,28 @@ def main():
                 os.remove(p)
         print("Removed: Cairo-Dock's menu is back to the system layout (restart the dock to see it).")
         return
+    if "--json" in sys.argv:
+        list_json()
+        return
+    conf = user_conf()
     tag_steam_windows()
-    show_xfce_tools()
+    show_xfce_tools(conf["renamed"])
+    apply_renames(conf["renamed"])
     placed = {sid: [] for sid, *_ in SECTIONS}
     subplaced = {(sid, sub): [] for sid, subs in SUBMENUS.items() for sub, *_ in subs}
     hidden, names_done = [], set()
-    for fid, name, cats in desktop_files():
-        if matches(name, HIDE):
-            hidden.append((fid, name))
+    for fid, name, cats, shown in desktop_files():
+        if is_hidden(name, conf):
+            hidden.append((fid, shown))
             continue
         if name in names_done:              # same app listed twice (e.g. two copies of a launcher)
-            hidden.append((fid, name + " (duplicate)"))
+            hidden.append((fid, shown + " (duplicate)"))
             continue
-        sub = next(((s, b) for s, subs in SUBMENUS.items() for b, _, _, pats in subs if matches(name, pats)), None)
+        sid, sub = place(name, cats, conf["moved"])
         if sub:
-            subplaced[sub].append((fid, name))
-            names_done.add(name)
-            continue
-        sid = next((s for s, _, _, pats in SECTIONS if matches(name, pats)), None)
-        csub = next((SUBMENU_BY_CATEGORY[c] for c in cats if c in SUBMENU_BY_CATEGORY), None)
-        if not sid and csub:                 # e.g. every installed game -> Games > Library
-            subplaced[csub].append((fid, name))
-            names_done.add(name)
-            continue
-        if not sid:
-            # a game is a game even if it also lists Network etc. (Steam's game shortcuts do)
-            first = [c for c in cats if c in FIRST_CATEGORIES] + [c for c in cats if c not in FIRST_CATEGORIES]
-            sid = next((BY_CATEGORY[c] for c in first if c in BY_CATEGORY), "accessories")
-        placed[sid].append((fid, name))
+            subplaced[(sid, sub)].append((fid, shown))
+        else:
+            placed[sid].append((fid, shown))
         names_done.add(name)
 
     os.makedirs(os.path.dirname(MENU), exist_ok=True)
