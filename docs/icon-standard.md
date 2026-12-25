@@ -13,7 +13,7 @@ A set hands over **one master image per icon name**; the KennyDE build makes eve
 | Master | PNG, 1024 × 1024 px, transparent background (RGBA), sRGB |
 | File name | The icon’s name exactly, lower case: `folder-documents.png`, `audio-volume-high.png` |
 | Symbolic icons | Only where asked for: a flat single-colour SVG named `<name>-symbolic.svg` (16 × 16 grid) |
-| Small-size masters | Optional: a hand-tuned 16 px or 24 px version (`folder-documents@16.png`) when the 1024 master doesn’t read when shrunk |
+| Small-size masters | Optional: a bolder drawing for tray and menu sizes, named `<name>@small.png` (same 1024 canvas), used for 16–48 px in place of the shrunk master, when thin details don't survive shrinking |
 | Batches | A folder per batch named `<set>-<batch>-<date>` (`kenny-glow-cyan-folders-2026-12-25`) |
 | Manifest | One CSV per batch: name, context, which master, notes (see Naming) |
 
