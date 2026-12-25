@@ -68,6 +68,12 @@ else
   echo "A login screen is already set up; choose \"KennyDE\" in its session list."
 fi
 sudo systemctl enable NetworkManager.service 2>/dev/null || true
+# Bluetooth, when the machine has an adapter: BlueZ, the Blueman tray (it autostarts), and the service
+if ls /sys/class/bluetooth/hci* >/dev/null 2>&1; then
+  say "Setting up Bluetooth (BlueZ + Blueman)"
+  sudo pacman -S --needed --noconfirm bluez bluez-utils blueman
+  sudo systemctl enable --now bluetooth.service 2>/dev/null || true
+fi
 
 # the login screen's look: KennyDE wallpaper and theme (only if you have no greeter config yet)
 if pacman -Qq lightdm-slick-greeter >/dev/null 2>&1 && [ ! -f /etc/lightdm/slick-greeter.conf ]; then
