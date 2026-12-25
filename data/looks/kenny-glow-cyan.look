@@ -1,0 +1,12 @@
+[Look]
+Name=Kenny Glow Cyan
+Comment=The original Kenny Glow: dark glass with a bright cyan glow
+GtkTheme=Kenny-Glow-Cyan
+IconTheme=Kenny-Glow-Cyan
+CursorTheme=Kenny-Glow-Cyan-Cursors
+CursorSize=24
+OpenboxTheme=Kenny-Glow-Cyan
+Glow=true
+Wallpaper=/usr/share/backgrounds/kennyde/kennyde-glow-2560x1600.jpg
+Font=Inter 11
+MonospaceFont=JetBrains Mono 11
