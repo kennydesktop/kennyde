@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""kenny-winsize: open each app's windows at the size they had when last closed.
+
+Openbox can only give an app a fixed size (rc.xml), so this small helper watches the windows
+instead: it remembers the size of every normal window per app (by its WM_CLASS) as you resize
+it, and when the app opens a new window, resizes it to that size. Maximized and full-screen
+windows keep the size they had before, and dialogs, splash screens, fixed-size windows and the
+dock are left alone.
+
+Turned on and off in KennyDE Preferences (Windows > Remember window sizes), which writes
+    ~/.config/kennyde/windows.conf      [Windows] remember-size = true|false
+                                        exclude = class1;class2      (apps to leave alone)
+Sizes are kept in ~/.local/state/kennyde/window-sizes.json.
+
+    kenny-winsize            run (exits at once if the setting is off)
+    kenny-winsize --forget   forget all saved sizes
+"""
+import configparser
+import fcntl
+import json
+import os
+import select
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".config")), "kennyde", "windows.conf")
+STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local", "state")), "kennyde")
+STORE = os.path.join(STATE_DIR, "window-sizes.json")
+LOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), f"kenny-winsize-{os.getuid()}.lock")
+ALWAYS_SKIP = {"cairo-dock", "plank", "conky", "xfce4-notifyd", "dunst", "polybar", "tint2"}
+
+
+def settings():
+    cp = configparser.ConfigParser(interpolation=None)
+    cp.read(CONF, encoding="utf-8")
+    on = cp.getboolean("Windows", "remember-size", fallback=False)
+    exclude = {c.strip().lower() for c in cp.get("Windows", "exclude", fallback="").split(";") if c.strip()}
+    return on, exclude
+
+
+def load_store():
+    try:
+        with open(STORE, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return {k: (int(v[0]), int(v[1])) for k, v in d.items()}
+    except (OSError, ValueError, TypeError, IndexError):
+        return {}
+
+
+def save_store(store):
+    os.makedirs(STATE_DIR, exist_ok=True)
+    tmp = STORE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump({k: list(v) for k, v in sorted(store.items())}, fh, indent=1)
+    os.replace(tmp, STORE)
+
+
+def main():
+    if "--forget" in sys.argv:
+        try:
+            os.remove(STORE)
+        except FileNotFoundError:
+            pass
+        print("kenny-winsize: saved window sizes forgotten")
+        return 0
+    on, exclude = settings()
+    if not on:
+        return 0
+    lockfh = open(LOCK, "w")
+    try:
+        fcntl.flock(lockfh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0                                  # already running
+
+    try:
+        from Xlib import X, Xatom, display, error
+        from Xlib.protocol import event
+    except ImportError:
+        print("kenny-winsize: needs python-xlib (Arch: python-xlib, Gentoo: dev-python/python-xlib)", file=sys.stderr)
+        return 1
+
+    d = display.Display()
+    root = d.screen().root
+    A = {n: d.intern_atom(n) for n in (
+        "_NET_CLIENT_LIST", "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_STATE",
+        "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ", "_NET_WM_STATE_FULLSCREEN",
+        "_NET_WM_STATE_HIDDEN", "_NET_MOVERESIZE_WINDOW", "_NET_WORKAREA", "_NET_FRAME_EXTENTS")}
+    root.change_attributes(event_mask=X.PropertyChangeMask)
+
+    store = load_store()
+    dirty = [False, 0.0]
+    tracked = {}                                  # window id -> (window, class)
+
+    def prop(w, atom, typ=X.AnyPropertyType):
+        try:
+            p = w.get_full_property(A[atom] if isinstance(atom, str) else atom, typ)
+            return p.value if p else None
+        except error.XError:
+            return None
+
+    def wm_class(w):
+        try:
+            c = w.get_wm_class()
+        except error.XError:
+            return None
+        return (c[1] or c[0]).lower() if c else None
+
+    def manageable(w, cls):
+        if not cls or cls in ALWAYS_SKIP or cls in exclude:
+            return False
+        try:
+            if w.get_wm_transient_for():
+                return False
+            types = prop(w, "_NET_WM_WINDOW_TYPE")
+            if types is not None and len(types) and A["_NET_WM_WINDOW_TYPE_NORMAL"] not in list(types):
+                return False
+            h = w.get_wm_normal_hints()
+            if h and h.min_width and h.min_width == h.max_width and h.min_height == h.max_height:
+                return False                      # fixed-size window
+        except error.XError:
+            return False
+        return True
+
+    def special_state(w):
+        st = prop(w, "_NET_WM_STATE")
+        st = set(st) if st is not None else set()
+        maxed = A["_NET_WM_STATE_MAXIMIZED_VERT"] in st and A["_NET_WM_STATE_MAXIMIZED_HORZ"] in st
+        return maxed or A["_NET_WM_STATE_FULLSCREEN"] in st or A["_NET_WM_STATE_HIDDEN"] in st
+
+    def workarea():
+        wa = prop(root, "_NET_WORKAREA")
+        if wa is not None and len(wa) >= 4:
+            return int(wa[2]), int(wa[3])
+        g = root.get_geometry()
+        return g.width, g.height
+
+    def remember(w, cls):
+        if special_state(w):
+            return
+        try:
+            g = w.get_geometry()
+        except error.XError:
+            return
+        if g.width < 50 or g.height < 50:
+            return
+        if store.get(cls) != (g.width, g.height):
+            store[cls] = (g.width, g.height)
+            if not dirty[0]:
+                dirty[0], dirty[1] = True, time.monotonic()
+
+    def restore(w, cls):
+        size = store.get(cls)
+        if not size or special_state(w):
+            return
+        ww, wh = size
+        aw, ah = workarea()
+        ext = prop(w, "_NET_FRAME_EXTENTS")
+        l, r, t, b = (list(ext) + [0, 0, 0, 0])[:4] if ext is not None else (0, 0, 0, 0)
+        ww, wh = min(ww, aw - l - r), min(wh, ah - t - b)     # never bigger than the screen
+        try:
+            g = w.get_geometry()
+            if (g.width, g.height) == (ww, wh):
+                return
+        except error.XError:
+            return
+        # flags: width + height (bits 10, 11), from a pager/tool (source 2, bits 12-15)
+        ev = event.ClientMessage(window=w, client_type=A["_NET_MOVERESIZE_WINDOW"],
+                                 data=(32, [(1 << 10) | (1 << 11) | (2 << 12), 0, 0, ww, wh]))
+        root.send_event(ev, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+        d.flush()
+
+    def sync_clients(first=False):
+        ids = prop(root, "_NET_CLIENT_LIST")
+        ids = set(ids) if ids is not None else set()
+        for wid in ids - set(tracked):
+            w = d.create_resource_object("window", wid)
+            cls = wm_class(w)
+            if not manageable(w, cls):
+                tracked[wid] = (w, None)
+                continue
+            try:
+                w.change_attributes(event_mask=X.StructureNotifyMask | X.PropertyChangeMask)
+            except error.XError:
+                continue
+            tracked[wid] = (w, cls)
+            if first:
+                remember(w, cls)                  # windows already open when we start: learn, don't touch
+            else:
+                restore(w, cls)
+        for wid in set(tracked) - ids:
+            tracked.pop(wid, None)
+
+    sync_clients(first=True)
+    fd = d.fileno()
+    while True:
+        timeout = 2.0 if dirty[0] else None
+        if not d.pending_events():
+            r, _, _ = select.select([fd], [], [], timeout)
+        while d.pending_events():
+            e = d.next_event()
+            if e.type == X.PropertyNotify and e.window.id == root.id and e.atom == A["_NET_CLIENT_LIST"]:
+                sync_clients()
+            elif e.type == X.ConfigureNotify:
+                wid = e.window.id
+                if wid in tracked and tracked[wid][1]:
+                    remember(*tracked[wid])
+            elif e.type == X.PropertyNotify and e.atom == A["_NET_WM_STATE"]:
+                wid = e.window.id
+                if wid in tracked and tracked[wid][1]:
+                    remember(*tracked[wid])       # back from maximized: keep the normal size
+        if dirty[0] and time.monotonic() - dirty[1] >= 1.5:
+            try:
+                save_store(store)
+            except OSError:
+                pass
+            dirty[0] = False
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(0)

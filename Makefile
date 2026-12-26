@@ -35,6 +35,7 @@ install:
 	install -Dm755 bin/kenny-open         $(DESTDIR)$(BINDIR)/kenny-open
 	install -Dm755 bin/kenny-obmenu       $(DESTDIR)$(BINDIR)/kenny-obmenu
 	install -Dm755 bin/kenny-iconalias    $(DESTDIR)$(BINDIR)/kenny-iconalias
+	install -Dm755 bin/kenny-winsize      $(DESTDIR)$(BINDIR)/kenny-winsize
 	install -Dm644 data/icon-aliases.csv  $(DESTDIR)$(DATADIR)/icon-aliases.csv
 	install -Dm644 data/kennyde-dock-settings.desktop $(DESTDIR)$(PREFIX)/share/applications/kennyde-dock-settings.desktop
 	install -Dm644 openbox/kennyde-keybinds.xml $(DESTDIR)$(DATADIR)/openbox/kennyde-keybinds.xml
@@ -71,7 +72,7 @@ uninstall:
 	rm -f $(DESTDIR)$(BINDIR)/kenny-menu $(DESTDIR)$(BINDIR)/kenny-volume-tray $(DESTDIR)$(BINDIR)/kenny-battery-tray \
 	      $(DESTDIR)$(BINDIR)/kenny-fnkey $(DESTDIR)$(BINDIR)/kennyde-keybinds \
 	      $(DESTDIR)$(BINDIR)/kenny-dock-settings $(DESTDIR)$(PREFIX)/share/applications/kennyde-dock-settings.desktop \
-	      $(DESTDIR)$(BINDIR)/kenny-open $(DESTDIR)$(BINDIR)/kenny-obmenu $(DESTDIR)$(BINDIR)/kenny-iconalias \
+	      $(DESTDIR)$(BINDIR)/kenny-open $(DESTDIR)$(BINDIR)/kenny-obmenu $(DESTDIR)$(BINDIR)/kenny-iconalias $(DESTDIR)$(BINDIR)/kenny-winsize \
 	      $(DESTDIR)$(DATADIR)/icon-aliases.csv
 	rm -rf $(DESTDIR)$(DATADIR)/openbox
 	rm -f $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.path $(DESTDIR)$(PREFIX)/lib/systemd/user/kenny-menu-sync.service
