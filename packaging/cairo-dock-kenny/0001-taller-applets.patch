@@ -1,0 +1,11 @@
+--- a/src/gldit/cairo-dock-dock-factory.c
++++ b/src/gldit/cairo-dock-dock-factory.c
+@@ -2678,7 +2678,7 @@
+ 			wi = wir;
+ 		int hir = cairo_dock_icon_get_requested_display_height (icon);
+ 		if (hir != 0)
+-			hi = MIN (hir, hi);  // limit the icon height to the default height.
++			hi = hir;  // KennyDE: an applet may be taller than the dock's icons (e.g. the menu and the clock)
+ 		
+ 		// get the requested size if any
+ 		wa = cairo_dock_icon_get_requested_width (icon);

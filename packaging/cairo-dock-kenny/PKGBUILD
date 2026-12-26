@@ -1,0 +1,45 @@
+# KennyDE's Cairo-Dock: Arch's cairo-dock 3.7.0 with KennyDE's small patches.
+#   0001-taller-applets.patch  an applet's own icon size may be taller than the dock's icons
+#                              (so the Applications menu and the clock can be bigger while the
+#                              launchers stay as they are); upstream caps it at the dock's height.
+# Installs in place of cairo-dock (provides it, so cairo-dock-plug-ins and cairo-tray are happy).
+pkgname=cairo-dock-kenny
+_pkgname=cairo-dock
+pkgver=3.7.0
+pkgrel=1
+pkgdesc="Light eye-candy fully themable animated dock (with KennyDE patches)"
+arch=('x86_64')
+url="https://github.com/Cairo-Dock/cairo-dock-core"
+license=('GPL-3.0-or-later')
+depends=('cairo' 'curl' 'gdk-pixbuf2' 'glib2' 'glu' 'gtk-layer-shell' 'gtk3' 'json-c' 'libarchive'
+         'librsvg' 'libsecret' 'libx11' 'libxcomposite' 'libxinerama' 'libxml2' 'libxrandr'
+         'libxrender' 'libxtst' 'pango' 'wayland')
+makedepends=('cmake' 'extra-cmake-modules' 'wayland-protocols')
+optdepends=('cairo-dock-plug-ins: plugins for Cairo-Dock'
+            'libevdev: Wayfire keyboard shortcut support')
+provides=("cairo-dock=$pkgver")
+conflicts=('cairo-dock')
+source=("$_pkgname-core-$pkgver.tar.gz::https://github.com/Cairo-Dock/cairo-dock-core/archive/refs/tags/$pkgver.tar.gz"
+        '0001-taller-applets.patch')
+sha256sums=('35c286a729dac4af35daf9b9b48630d0cf2b70e5c382f84aef413e6ba489fbf4'
+            '2e440f59a75543b6e07f412ba4d4b94e1dac81af978d4fad47610ca37fd3a03c')
+
+prepare() {
+  cd "$_pkgname-core-$pkgver"
+  for p in "$srcdir"/*.patch; do
+    patch -Np1 -i "$p"
+  done
+}
+
+build() {
+  cmake -B build -S "$_pkgname-core-$pkgver" \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBDIR=lib \
+    -Wno-dev
+  cmake --build build
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+}
