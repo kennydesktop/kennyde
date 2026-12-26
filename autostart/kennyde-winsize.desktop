@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=KennyDE Window Sizes
-Comment=Opens apps at the size they had when last closed (kenny-winsize; on/off in KennyDE Preferences) (KennyDE core)
+Comment=Opens apps at the size and place they had when last closed (kenny-winsize; on/off in KennyDE Preferences) (KennyDE core)
 Exec=@BINDIR@/kenny-winsize
 OnlyShowIn=KennyDE;
