@@ -2,11 +2,13 @@
 #   0001-taller-applets.patch  an applet's own icon size may be taller than the dock's icons
 #                              (so the Applications menu and the clock can be bigger while the
 #                              launchers stay as they are); upstream caps it at the dock's height.
+#   0002-tall-icon-reflections.patch  such a taller icon keeps the same reflection height as the
+#                              others, so its reflection isn't cut off at the bottom of the dock.
 # Installs in place of cairo-dock (provides it, so cairo-dock-plug-ins and cairo-tray are happy).
 pkgname=cairo-dock-kenny
 _pkgname=cairo-dock
 pkgver=3.7.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Light eye-candy fully themable animated dock (with KennyDE patches)"
 arch=('x86_64')
 url="https://github.com/Cairo-Dock/cairo-dock-core"
@@ -20,9 +22,11 @@ optdepends=('cairo-dock-plug-ins: plugins for Cairo-Dock'
 provides=("cairo-dock=$pkgver")
 conflicts=('cairo-dock')
 source=("$_pkgname-core-$pkgver.tar.gz::https://github.com/Cairo-Dock/cairo-dock-core/archive/refs/tags/$pkgver.tar.gz"
-        '0001-taller-applets.patch')
+        '0001-taller-applets.patch'
+        '0002-tall-icon-reflections.patch')
 sha256sums=('35c286a729dac4af35daf9b9b48630d0cf2b70e5c382f84aef413e6ba489fbf4'
-            '2e440f59a75543b6e07f412ba4d4b94e1dac81af978d4fad47610ca37fd3a03c')
+            '2e440f59a75543b6e07f412ba4d4b94e1dac81af978d4fad47610ca37fd3a03c'
+            'f18c7f00f9a8927322227cd6b482be315001c3672f1fcd5855676c1796220947')
 
 prepare() {
   cd "$_pkgname-core-$pkgver"

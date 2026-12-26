@@ -1,0 +1,129 @@
+--- a/src/gldit/cairo-dock-draw.c
++++ b/src/gldit/cairo-dock-draw.c
+@@ -364,6 +364,7 @@
+ 	if (pContainer->bUseReflect && icon->image.pSurface != NULL)
+ 	{
+ 		cairo_save (pCairoContext);
++		double fReflectRatio = cairo_dock_get_icon_reflect_ratio (icon, pContainer);  // KennyDE
+ 		double fScale = (myIconsParam.bConstantSeparatorSize && CAIRO_DOCK_ICON_TYPE_IS_SEPARATOR (icon) ? 1. : icon->fScale);
+ 		
+ 		if (pContainer->bIsHorizontal)
+@@ -372,25 +373,25 @@
+ 				0,
+ 				(pContainer->bDirectionUp ?
+ 					icon->fDeltaYReflection + icon->fHeight * fScale :  // go to bottom of icon
+-					-icon->fDeltaYReflection - icon->fHeight * myIconsParam.fReflectHeightRatio));  // go to top of reflect
+-			cairo_rectangle (pCairoContext, 0, 0, icon->fWidth * icon->fScale, icon->fHeight * myIconsParam.fReflectHeightRatio);
++					-icon->fDeltaYReflection - icon->fHeight * fReflectRatio));  // go to top of reflect
++			cairo_rectangle (pCairoContext, 0, 0, icon->fWidth * icon->fScale, icon->fHeight * fReflectRatio);
+ 			if (pContainer->bDirectionUp)
+ 				cairo_translate (pCairoContext, 0, icon->fHeight * icon->fHeightFactor * fScale);
+ 			else
+-				cairo_translate (pCairoContext, 0, icon->fHeight * icon->fHeightFactor * myIconsParam.fReflectHeightRatio);  // go back to top of icon, since we will flip y axis
++				cairo_translate (pCairoContext, 0, icon->fHeight * icon->fHeightFactor * fReflectRatio);  // go back to top of icon, since we will flip y axis
+ 		}
+ 		else
+ 		{
+ 			cairo_translate (pCairoContext,
+ 				(pContainer->bDirectionUp ?
+ 					icon->fDeltaYReflection + icon->fHeight * fScale :  // go to bottom of icon
+-					-icon->fDeltaYReflection - icon->fHeight * myIconsParam.fReflectHeightRatio),  // go to top of reflect
++					-icon->fDeltaYReflection - icon->fHeight * fReflectRatio),  // go to top of reflect
+ 				0);
+-			cairo_rectangle (pCairoContext, 0, 0, icon->fHeight * myIconsParam.fReflectHeightRatio, icon->fWidth * icon->fScale);
++			cairo_rectangle (pCairoContext, 0, 0, icon->fHeight * fReflectRatio, icon->fWidth * icon->fScale);
+ 			if (pContainer->bDirectionUp)
+ 				cairo_translate (pCairoContext, icon->fHeight * icon->fHeightFactor * fScale, 0);
+ 			else
+-				cairo_translate (pCairoContext, icon->fHeight * icon->fHeightFactor * myIconsParam.fReflectHeightRatio, 0);  // go back to top of icon, since we will flip y axis
++				cairo_translate (pCairoContext, icon->fHeight * icon->fHeightFactor * fReflectRatio, 0);  // go back to top of icon, since we will flip y axis
+ 		}
+ 		cairo_clip (pCairoContext);
+ 		
+@@ -413,13 +414,13 @@
+ 						0,
+ 						icon->image.iHeight,
+ 						0,
+-						icon->image.iHeight * (1 - myIconsParam.fReflectHeightRatio));
++						icon->image.iHeight * (1 - fReflectRatio));
+ 				else
+ 					pGradationPattern = cairo_pattern_create_linear (
+ 						0,
+ 						0.,
+ 						0,
+-						icon->image.iHeight * myIconsParam.fReflectHeightRatio);
++						icon->image.iHeight * fReflectRatio);
+ 				cd_return_if_fail (cairo_pattern_status (pGradationPattern) == CAIRO_STATUS_SUCCESS);
+ 				
+ 				cairo_pattern_set_extend (pGradationPattern, CAIRO_EXTEND_NONE);
+@@ -442,13 +443,13 @@
+ 					pGradationPattern = cairo_pattern_create_linear (
+ 						icon->image.iWidth,
+ 						0.,
+-						icon->image.iWidth * (1-myIconsParam.fReflectHeightRatio),
++						icon->image.iWidth * (1-fReflectRatio),
+ 						0);
+ 				else
+ 					pGradationPattern = cairo_pattern_create_linear (
+ 						0,
+ 						0.,
+-						icon->image.iWidth * myIconsParam.fReflectHeightRatio,
++						icon->image.iWidth * fReflectRatio,
+ 						0);
+ 				cd_return_if_fail (cairo_pattern_status (pGradationPattern) == CAIRO_STATUS_SUCCESS);
+ 				
+--- a/src/gldit/cairo-dock-draw-opengl.c
++++ b/src/gldit/cairo-dock-draw-opengl.c
+@@ -121,9 +121,8 @@
+ 		double x0, y0, x1, y1;
+ 		double fScale = ((myIconsParam.bConstantSeparatorSize && GLDI_OBJECT_IS_SEPARATOR_ICON (pIcon)) ? 1. : pIcon->fScale);
+ 		///double fReflectSize = MIN (myIconsParam.fReflectSize, pIcon->fHeight/pDock->container.fRatio*fScale);
+-		double fReflectSize = pIcon->fHeight * myIconsParam.fReflectHeightRatio * fScale;
+-		///double fReflectRatio = fReflectSize * pDock->container.fRatio / pIcon->fHeight / fScale  / pIcon->fHeightFactor;
+-		double fReflectRatio = myIconsParam.fReflectHeightRatio;
++		double fReflectRatio = cairo_dock_get_icon_reflect_ratio (pIcon, CAIRO_CONTAINER (pDock));  // KennyDE
++		double fReflectSize = pIcon->fHeight * fReflectRatio * fScale;
+ 		double fOffsetY = pIcon->fHeight * fScale/2 + fReflectSize/** * pDock->container.fRatio*/ / 2 + pIcon->fDeltaYReflection;
+ 		if (pDock->container.bIsHorizontal)
+ 		{
+--- a/src/gldit/cairo-dock-icon-facility.c
++++ b/src/gldit/cairo-dock-icon-facility.c
+@@ -418,12 +418,26 @@
+ 	}
+ }
+ 
++/* KennyDE: an icon taller than the dock's icons (an applet with its own bigger size) keeps the same
++ * reflection height as the others, so its reflection isn't cut off at the bottom of the dock. */
++double cairo_dock_get_icon_reflect_ratio (Icon *icon, GldiContainer *pContainer)
++{
++	double r = myIconsParam.fReflectHeightRatio;
++	if (pContainer != NULL && CAIRO_DOCK_IS_DOCK (pContainer) && icon->fHeight > 0)
++	{
++		double h0 = CAIRO_DOCK (pContainer)->iIconSize * pContainer->fRatio;
++		if (h0 > 0 && icon->fHeight > h0)
++			r *= h0 / icon->fHeight;
++	}
++	return r;
++}
++
+ void cairo_dock_compute_icon_area (Icon *icon, GldiContainer *pContainer, GdkRectangle *pArea)
+ {
+ 	double fReflectSize = 0;
+ 	if (pContainer->bUseReflect)
+ 	{
+-		fReflectSize = /**myIconsParam.fReflectSize*/icon->fHeight * myIconsParam.fReflectHeightRatio * icon->fScale * fabs (icon->fHeightFactor) + icon->fDeltaYReflection + myDocksParam.iFrameMargin;  // un peu moyen le iFrameMargin mais bon ...
++		fReflectSize = /**myIconsParam.fReflectSize*/icon->fHeight * cairo_dock_get_icon_reflect_ratio (icon, pContainer) * icon->fScale * fabs (icon->fHeightFactor) + icon->fDeltaYReflection + myDocksParam.iFrameMargin;  // un peu moyen le iFrameMargin mais bon ...
+ 	}
+ 	if (! myIndicatorsParam.bIndicatorOnIcon)
+ 		fReflectSize = MAX (fReflectSize, myIndicatorsParam.fIndicatorDeltaY * icon->fHeight);
+--- a/src/gldit/cairo-dock-icon-facility.h
++++ b/src/gldit/cairo-dock-icon-facility.h
+@@ -256,6 +256,8 @@
+ @param pContainer its container
+ @param pArea a rectangle filled with the zone used by the icon on its container.
+ */
++double cairo_dock_get_icon_reflect_ratio (Icon *icon, GldiContainer *pContainer);
++
+ void cairo_dock_compute_icon_area (Icon *icon, GldiContainer *pContainer, GdkRectangle *pArea);
+ 
+ 
