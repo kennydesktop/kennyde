@@ -14,6 +14,7 @@ A set hands over **one master image per icon name**; the KennyDE build makes eve
 | File name | The icon’s name exactly, lower case: `folder-documents.png`, `audio-volume-high.png` |
 | Symbolic icons | Only where asked for: a flat single-colour SVG named `<name>-symbolic.svg` (16 × 16 grid) |
 | Small-size masters | Optional: a bolder drawing for tray and menu sizes, named `<name>@small.png` (same 1024 canvas), used for 16–48 px in place of the shrunk master, when thin details don't survive shrinking |
+| Baseline for app icons | Wide app drawings (a terminal, a folder) sit low, with their bottom about 93% of the way down the canvas, like the round icons, so the dock's reflection meets them. The centred drawing can be kept as `<name>@small.png` for menus |
 | Batches | A folder per batch named `<set>-<batch>-<date>` (`kenny-glow-cyan-folders-2026-12-25`) |
 | Manifest | One CSV per batch: name, context, which master, notes (see Naming) |
 
