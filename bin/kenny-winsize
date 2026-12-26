@@ -4,8 +4,8 @@
 Openbox can only give an app a fixed size (rc.xml), so this small helper watches the windows
 instead: it remembers the size of every normal window per app (by its WM_CLASS) as you resize
 it, and when the app opens a new window, resizes it to that size. Maximized and full-screen
-windows keep the size they had before, and dialogs, splash screens, fixed-size windows and the
-dock are left alone.
+windows keep the size they had before, and dialogs, splash screens, fixed-size windows, the dock
+and its desklets are left alone (the dock's settings window is remembered like any app).
 
 Turned on and off in KennyDE Preferences (Windows > Remember window sizes), which writes
     ~/.config/kennyde/windows.conf      [Windows] remember-size = true|false
@@ -29,7 +29,7 @@ CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.join(HOME, ".confi
 STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.join(HOME, ".local", "state")), "kennyde")
 STORE = os.path.join(STATE_DIR, "window-sizes.json")
 LOCK = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), f"kenny-winsize-{os.getuid()}.lock")
-ALWAYS_SKIP = {"cairo-dock", "plank", "conky", "xfce4-notifyd", "dunst", "polybar", "tint2"}
+ALWAYS_SKIP = {"plank", "conky", "xfce4-notifyd", "dunst", "polybar", "tint2"}
 
 
 def settings():
@@ -92,7 +92,8 @@ def main():
     A = {n: d.intern_atom(n) for n in (
         "_NET_CLIENT_LIST", "_NET_WM_WINDOW_TYPE", "_NET_WM_WINDOW_TYPE_NORMAL", "_NET_WM_STATE",
         "_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ", "_NET_WM_STATE_FULLSCREEN",
-        "_NET_WM_STATE_HIDDEN", "_NET_MOVERESIZE_WINDOW", "_NET_WORKAREA", "_NET_FRAME_EXTENTS")}
+        "_NET_WM_STATE_HIDDEN", "_NET_MOVERESIZE_WINDOW", "_NET_WORKAREA", "_NET_FRAME_EXTENTS",
+        "_MOTIF_WM_HINTS")}
     root.change_attributes(event_mask=X.PropertyChangeMask)
 
     store = load_store()
@@ -122,6 +123,12 @@ def main():
             types = prop(w, "_NET_WM_WINDOW_TYPE")
             if types is not None and len(types) and A["_NET_WM_WINDOW_TYPE_NORMAL"] not in list(types):
                 return False
+            if cls == "cairo-dock":
+                # the dock and its dialogs are dock/splash windows (skipped above); its desklets are
+                # borderless normal windows: leave those alone, keep its settings window
+                mh = prop(w, "_MOTIF_WM_HINTS")
+                if mh is not None and len(mh) >= 3 and (mh[0] & 2) and mh[2] == 0:
+                    return False
             h = w.get_wm_normal_hints()
             if h and h.min_width and h.min_width == h.max_width and h.min_height == h.max_height:
                 return False                      # fixed-size window
