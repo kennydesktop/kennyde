@@ -134,13 +134,52 @@ It builds the KennyDE packages that aren't in Arch's repos from their GitHub PKG
 KennyDE Preferences), installs KennyDE's default apps, and sets up LightDM if you have
 no login screen yet. Then pick **KennyDE** at the login screen.
 
-## Install from source
+## Install from source (any distro)
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/kennydesktop/kennyde/main/install-kennyde-source.sh
+less install-kennyde-source.sh   # read it first
+bash install-kennyde-source.sh   # --rog: ROG extras; --no-deps; --stock-dock; PREFIX=/usr/local
+```
+
+It builds every KennyDE part from its repo and installs it with `make install` (or
+`cmake --install`). On Arch and Gentoo it installs the dependencies first; elsewhere it lists
+them for you. Each repo also installs on its own:
 
 ```sh
 make install          # PREFIX=/usr, SYSCONFDIR=/etc by default; DESTDIR for packaging
 ```
 
-Arch: `packaging/arch/PKGBUILD`.
+Arch packages: `packaging/arch/PKGBUILD` in each repo.
+
+## What KennyDE needs
+
+The full lists, with package names, are in [install/deps/](install/deps/)
+([Arch](install/deps/arch.txt), [Gentoo](install/deps/gentoo.txt) — a first draft).
+By function:
+
+| Function | What KennyDE uses | Arch | Gentoo |
+| --- | --- | --- | --- |
+| Display server | X11 | xorg-server | x11-base/xorg-server |
+| Window manager | Openbox | openbox | x11-wm/openbox |
+| Dock, menu, tray | Cairo-Dock with KennyDE's patches, its plug-ins and Cairo-Tray | built by the installers | built by the installers |
+| Compositor | picom | picom | x11-misc/picom |
+| Live theme and fonts | xsettingsd | xsettingsd | x11-misc/xsettingsd |
+| Monitors | autorandr | autorandr | x11-misc/autorandr |
+| KennyDE's own tools | Python 3, PyGObject, pycairo, python-xlib, pyudev, GTK 3, gnome-menus | python-gobject python-cairo python-xlib python-pyudev gtk3 gnome-menus | dev-python/pygobject dev-python/pycairo dev-python/python-xlib dev-python/pyudev x11-libs/gtk+:3 gnome-base/gnome-menus |
+| Password prompts | polkit-gnome | polkit-gnome | gnome-extra/polkit-gnome |
+| Screen lock | light-locker | light-locker | x11-misc/light-locker |
+| Keyring | gnome-keyring | gnome-keyring | gnome-base/gnome-keyring |
+| File pickers | xdg-desktop-portal-gtk | xdg-desktop-portal-gtk | sys-apps/xdg-desktop-portal-gtk |
+| Wallpaper | feh (or PCManFM's desktop) | feh | media-gfx/feh |
+| Power | xfce4-power-manager (until kennyde-power) | xfce4-power-manager | xfce-base/xfce4-power-manager |
+| Network | NetworkManager and its tray | networkmanager network-manager-applet | net-misc/networkmanager gnome-extra/nm-applet |
+| Trays | volume, battery, touchpad | libpulse wireplumber upower libayatana-appindicator xorg-xinput | media-libs/libpulse media-video/wireplumber sys-power/upower dev-libs/libayatana-appindicator x11-apps/xinput |
+| Fonts | Inter, JetBrains Mono (Kenny Sans ships with the artwork) | inter-font ttf-jetbrains-mono | media-fonts/inter media-fonts/jetbrains-mono |
+| Login screen (optional) | LightDM with Slick Greeter | lightdm lightdm-slick-greeter | x11-misc/lightdm x11-misc/slick-greeter |
+
+KennyDE works with systemd or without it (OpenRC with elogind, runit...): suspend uses
+`loginctl`, and the menu refresh falls back to kenny-menu watching the app folders itself.
 
 ## Artwork
 

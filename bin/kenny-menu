@@ -25,8 +25,12 @@ X-KennyDE-Renamed, removed again when you undo the rename).
 Usage: kenny-menu            write the menu (and show where each app went)
        kenny-menu --json     list the sections and every app (where it goes, hidden or not)
        kenny-menu --undo     remove it (back to the system menu)
+       kenny-menu --watch    keep running and rewrite the menu when apps are installed or removed
+                             (for systems without systemd user units; kenny-menu-sync.path does this
+                             on systemd systems)
 """
 import configparser
+import subprocess
 import glob
 import json
 import os
@@ -362,7 +366,38 @@ def tag_steam_windows():
             fh.write(s)
 
 
+def watch():
+    """Rewrite the menu a few seconds after the app folders change (GLib file monitors, no systemd)."""
+    import gi
+    gi.require_version("Gio", "2.0")
+    from gi.repository import Gio, GLib
+    loop = GLib.MainLoop()
+    pending = []
+
+    def rerun():
+        pending.clear()
+        subprocess.run([sys.executable, os.path.abspath(__file__)], stdout=subprocess.DEVNULL)
+        return False
+
+    def changed(*_):
+        if not pending:                       # several changes at once (an install) -> one rewrite
+            pending.append(GLib.timeout_add_seconds(3, rerun))
+
+    monitors = []
+    for d in (os.path.expanduser("~/.local/share/applications"), "/usr/share/applications",
+              "/var/lib/flatpak/exports/share/applications",
+              os.path.expanduser("~/.local/share/flatpak/exports/share/applications")):
+        if os.path.isdir(d):
+            m = Gio.File.new_for_path(d).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+            m.connect("changed", changed)
+            monitors.append(m)
+    loop.run()
+
+
 def main():
+    if "--watch" in sys.argv:
+        watch()
+        return
     if "--undo" in sys.argv:
         for p in [MENU] + glob.glob(os.path.join(DIRS, "kenny-*.directory")):
             if os.path.exists(p):

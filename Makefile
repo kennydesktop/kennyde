@@ -20,6 +20,7 @@ TRAY_WATCHER ?= $(firstword $(wildcard \
 all:
 
 install:
+	install -Dm644 VERSION $(DESTDIR)$(PREFIX)/share/kennyde/versions/kennyde
 	install -Dm755 kennyde-session    $(DESTDIR)$(PREFIX)/bin/kennyde-session
 	install -Dm755 kennyde-autostart  $(DESTDIR)$(LIBDIR)/kennyde-autostart
 	install -Dm755 kennyde-xdg-autostart $(DESTDIR)$(LIBDIR)/kennyde-xdg-autostart
@@ -63,6 +64,7 @@ install:
 	rm -f $(DESTDIR)$(DATADIR)/session.conf
 
 uninstall:
+	rm -f $(DESTDIR)$(PREFIX)/share/kennyde/versions/kennyde
 	rm -f $(DESTDIR)$(SYSCONFDIR)/xdg/autostart/kennyde-*.desktop $(DESTDIR)$(LIBDIR)/kennyde-xdg-autostart
 	rm -f $(DESTDIR)$(SYSCONFDIR)/xdg/kennyde-mimeapps.list
 	rm -f $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/kennyde-portals.conf

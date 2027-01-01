@@ -18,49 +18,56 @@ command -v pacman >/dev/null || { echo "This installer is for Arch Linux."; exit
 
 say() { printf '\n\033[1;36m== %s\033[0m\n' "$*"; }
 
-say "Updating the system and installing build tools"
-sudo pacman -Syu --needed --noconfirm base-devel git
-
-# name | GitHub repo | branch : built in this order (each needs the ones before it)
-PKGS=(
-  "cairo-dock-plug-ins-jeff|snekiepete/cairo-dock-plug-ins|jeff"
-  "cairo-tray|snekiepete/cairo-tray|main"
-  "kenny-glow-theme|snekiepete/kenny-glow|main"
-  "kennyde-artwork|kennydesktop/kennyde-artwork|main"
-  "kennyde|kennydesktop/kennyde|main"
-  "kennyde-preferences|kennydesktop/kennyde-preferences|main"
-)
-[ $ROG = 1 ] && PKGS+=("kennyde-rog|kennydesktop/kennyde-rog|main")
-# laptops: the touchpad tray, when the machine has a touchpad
-grep -qi touchpad /proc/bus/input/devices 2>/dev/null && PKGS+=("touchpad-tray|snekiepete/touchpad-tray|main")
+say "Updating the system"
+sudo pacman -Syu --needed --noconfirm git
 
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+# the dependency lists live in the kennyde repo (install/deps/), shared with the source installer
+git clone -q --depth 1 https://github.com/kennydesktop/kennyde "$WORK/kennyde-src"
+. "$WORK/kennyde-src/install/deps.sh"
+DEPS="$WORK/kennyde-src/install/deps/arch.txt"
+
+say "Installing build tools and KennyDE's desktop pieces"
+# the volume tray talks PulseAudio (pactl): PipeWire's PulseAudio server, unless PulseAudio is used
+SOUND=pipewire-pulse; pacman -Qq pulseaudio >/dev/null 2>&1 && SOUND=""
+# shellcheck disable=SC2046
+sudo pacman -S --needed --noconfirm $SOUND $(deps_for "$DEPS" build core apps)
+if [ $MINIMAL = 0 ]; then
+  say "Installing KennyDE's default apps"
+  # shellcheck disable=SC2046
+  sudo pacman -S --needed --noconfirm $(deps_for "$DEPS" extra-apps)
+fi
+
+# name | GitHub repo | branch | PKGBUILD folder : built in this order (each needs the ones before it)
+PKGS=(
+  "cairo-dock-kenny|kennydesktop/kennyde|main|packaging/cairo-dock-kenny"
+  "cairo-dock-plug-ins-jeff|snekiepete/cairo-dock-plug-ins|jeff|packaging/arch"
+  "cairo-tray|snekiepete/cairo-tray|main|packaging/arch"
+  "kenny-glow-theme|snekiepete/kenny-glow|main|packaging/arch"
+  "kennyde-artwork|kennydesktop/kennyde-artwork|main|packaging/arch"
+  "kennyde|kennydesktop/kennyde|main|packaging/arch"
+  "kennyde-preferences|kennydesktop/kennyde-preferences|main|packaging/arch"
+)
+[ $ROG = 1 ] && PKGS+=("kennyde-rog|kennydesktop/kennyde-rog|main|packaging/arch")
+# laptops: the touchpad tray, when the machine has a touchpad
+grep -qi touchpad /proc/bus/input/devices 2>/dev/null && PKGS+=("touchpad-tray|snekiepete/touchpad-tray|main|packaging/arch")
+
 for entry in "${PKGS[@]}"; do
-  IFS='|' read -r name repo branch <<<"$entry"
+  IFS='|' read -r name repo branch dir <<<"$entry"
   if [ $REBUILD = 0 ] && pacman -Qq "$name" >/dev/null 2>&1; then
     echo "$name is already installed (use --rebuild to build it again)"; continue
   fi
   say "Building $name (github.com/$repo)"
-  mkdir -p "$WORK/$name"
-  curl -fsSL "https://raw.githubusercontent.com/$repo/$branch/packaging/arch/PKGBUILD" -o "$WORK/$name/PKGBUILD"
+  src="$WORK/src-${repo//\//-}-$branch"
+  [ -d "$src" ] || git clone -q --depth 1 --branch "$branch" "https://github.com/$repo" "$src"
+  mkdir -p "$WORK/$name" && cp -r "$src/$dir/." "$WORK/$name/"      # the PKGBUILD and any patches
   (cd "$WORK/$name" && makepkg -si --noconfirm --needed)
 done
 
-say "Installing KennyDE's desktop pieces"
-# the volume tray talks PulseAudio (pactl): PipeWire's PulseAudio server, unless PulseAudio is used
-SOUND=pipewire-pulse; pacman -Qq pulseaudio >/dev/null 2>&1 && SOUND=""
-sudo pacman -S --needed --noconfirm $SOUND \
-  xorg-server networkmanager picom xfce4-power-manager polkit-gnome network-manager-applet flameshot feh xterm xorg-xrdb \
-  xdg-desktop-portal-gtk upower libpulse wireplumber inter-font ttf-jetbrains-mono \
-  pcmanfm l3afpad xarchiver ristretto
-if [ $MINIMAL = 0 ]; then
-  say "Installing KennyDE's default apps"
-  sudo pacman -S --needed --noconfirm firefox thunderbird mpv libreoffice-fresh
-fi
-
 if ! systemctl is-enabled display-manager.service >/dev/null 2>&1; then
   say "Setting up the login screen (LightDM with Slick Greeter)"
-  sudo pacman -S --needed --noconfirm lightdm lightdm-slick-greeter
+  # shellcheck disable=SC2046
+  sudo pacman -S --needed --noconfirm $(deps_for "$DEPS" login)
   sudo sed -i 's/^#\?greeter-session=.*/greeter-session=lightdm-slick-greeter/' /etc/lightdm/lightdm.conf
   sudo sed -i 's/^#\?user-session=.*/user-session=kennyde/' /etc/lightdm/lightdm.conf
   sudo systemctl enable lightdm.service
@@ -71,7 +78,8 @@ sudo systemctl enable NetworkManager.service 2>/dev/null || true
 # Bluetooth, when the machine has an adapter: BlueZ, the Blueman tray (it autostarts), and the service
 if ls /sys/class/bluetooth/hci* >/dev/null 2>&1; then
   say "Setting up Bluetooth (BlueZ + Blueman)"
-  sudo pacman -S --needed --noconfirm bluez bluez-utils blueman
+  # shellcheck disable=SC2046
+  sudo pacman -S --needed --noconfirm $(deps_for "$DEPS" bluetooth)
   sudo systemctl enable --now bluetooth.service 2>/dev/null || true
 fi
 

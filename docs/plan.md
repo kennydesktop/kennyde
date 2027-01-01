@@ -87,17 +87,17 @@ Test and settle the work from the last few days, so the 0.2 release is built on 
 
 ### Remove the last Arch assumptions
 
-- [ ] **About page versions**: read KennyDE’s own version from a file every KennyDE package installs (for example `/usr/share/kennyde/version`), and use the distro’s package tool only as an extra (pacman on Arch, qlist/equery on Gentoo).
-- [ ] **Fn-key suspend** (`kenny-fnkey`): use `loginctl suspend`, which works with systemd’s logind and with elogind on OpenRC, instead of `systemctl suspend`.
-- [ ] **Automatic menu refresh**: the systemd user units stay for systemd systems; add a fallback for systems without them (kenny-menu watching the app folders itself, or a refresh at login).
-- [ ] **Installer**: split `install-kennyde.sh` into a portable part (build and `make install` each repo) and per-distro dependency lists; or retire it in favour of distro packages (KennyOS installs KennyDE from its own repo anyway).
-- [ ] **Dependencies**: one list in the README, by function (“a compositor: picom”, “a notification daemon”), with the package names for Arch and Gentoo.
+- [x] **About page versions**: read KennyDE’s own version from a file every KennyDE package installs (for example `/usr/share/kennyde/version`), and use the distro’s package tool only as an extra (pacman on Arch, qlist/equery on Gentoo).
+- [x] **Fn-key suspend** (`kenny-fnkey`): use `loginctl suspend`, which works with systemd’s logind and with elogind on OpenRC, instead of `systemctl suspend`.
+- [x] **Automatic menu refresh**: the systemd user units stay for systemd systems; add a fallback for systems without them (kenny-menu watching the app folders itself, or a refresh at login).
+- [x] **Installer**: split `install-kennyde.sh` into a portable part (build and `make install` each repo) and per-distro dependency lists; or retire it in favour of distro packages (KennyOS installs KennyDE from its own repo anyway).
+- [x] **Dependencies**: one list in the README, by function (“a compositor: picom”, “a notification daemon”), with the package names for Arch and Gentoo.
 
 ### Packaging
 
-- [ ] Arch: PKGBUILDs (done).
+- [x] Arch: PKGBUILDs (done).
 - [ ] Gentoo: ebuilds for each KennyDE repo in an overlay (this was shelved earlier; it becomes needed if KennyOS is Gentoo-based, and is a good portability test either way).
-- [ ] Version numbers and tags on every repo, with a short changelog.
+- [x] Version numbers and tags on every repo, with a short changelog.
 
 ### Release
 

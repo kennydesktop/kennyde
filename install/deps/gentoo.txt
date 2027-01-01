@@ -1,0 +1,40 @@
+# KennyDE dependencies on Gentoo, by function (same groups as arch.txt).
+# FIRST DRAFT: written before the Gentoo work starts; check each atom when building the overlay.
+# Lines marked "source" aren't in Gentoo's tree: install-kennyde-source.sh builds them.
+
+# [build]
+dev-vcs/git dev-build/cmake kde-frameworks/extra-cmake-modules dev-libs/wayland-protocols
+
+# [core]
+x11-base/xorg-server
+x11-wm/openbox
+# source: cairo-dock and cairo-dock-plug-ins (built by install-kennyde-source.sh)
+x11-misc/picom
+x11-misc/xsettingsd
+x11-misc/autorandr
+dev-lang/python dev-python/pygobject dev-python/pycairo dev-python/python-xlib dev-python/pyudev x11-libs/gtk+:3 gnome-base/gnome-menus
+gnome-extra/polkit-gnome
+x11-misc/light-locker
+gnome-base/gnome-keyring
+sys-apps/xdg-desktop-portal-gtk
+media-gfx/feh
+xfce-base/xfce4-power-manager
+gnome-extra/nm-applet net-misc/networkmanager
+dev-libs/libayatana-appindicator x11-apps/xinput
+sys-power/upower
+media-libs/libpulse media-video/wireplumber
+x11-apps/xrdb
+sys-process/procps
+media-fonts/inter media-fonts/jetbrains-mono
+
+# [apps]
+x11-misc/pcmanfm app-editors/l3afpad app-arch/xarchiver media-gfx/ristretto x11-terms/xterm media-gfx/flameshot
+
+# [extra-apps]
+www-client/firefox mail-client/thunderbird media-video/mpv app-office/libreoffice
+
+# [login]
+x11-misc/lightdm x11-misc/slick-greeter
+
+# [bluetooth]
+net-wireless/bluez net-wireless/blueman

@@ -33,7 +33,7 @@ case "${1:-}" in
       if [ "$on" = "1" ]; then xinput disable "$id"; else xinput enable "$id"; fi
     fi ;;
   sleep)
-    systemctl suspend ;;
+    loginctl suspend ;;      # logind (systemd) or elogind (OpenRC) alike
   airplane)
     # any radio on -> all off; all off -> all on
     if rfkill list 2>/dev/null | grep -q 'Soft blocked: no'; then

@@ -1,0 +1,39 @@
+# KennyDE dependencies on Arch Linux, by function. Read by install-kennyde.sh and
+# install-kennyde-source.sh. "# [section]" starts a group; the rest are package names.
+
+# [build]            tools to build the KennyDE parts from source
+base-devel git cmake extra-cmake-modules wayland-protocols
+
+# [core]             what makes KennyDE a desktop
+xorg-server                      # X11 display server
+openbox                          # window manager
+# (the dock, cairo-dock-kenny, and its plug-ins are built by the installers, not listed here)
+picom                            # compositor: shadows, glow, transparency
+xsettingsd                       # live theme, font and cursor changes
+autorandr                        # monitor layouts
+python python-gobject python-cairo python-xlib python-pyudev gtk3 gnome-menus
+polkit-gnome                     # password prompts
+light-locker                     # screen lock
+gnome-keyring                    # passwords and keys
+xdg-desktop-portal-gtk           # file pickers and portals
+feh                              # wallpaper
+xfce4-power-manager              # power (until kennyde-power)
+network-manager-applet networkmanager
+libayatana-appindicator xorg-xinput     # touchpad tray
+upower                           # battery tray
+libpulse wireplumber             # volume tray (pactl; PipeWire's PulseAudio server added if PulseAudio isn't used)
+xorg-xrdb                        # cursor and XTerm settings for non-GTK apps
+procps-ng
+inter-font ttf-jetbrains-mono    # interface and monospace fonts
+
+# [apps]             KennyDE's default apps (swap any of them freely)
+pcmanfm l3afpad xarchiver ristretto xterm flameshot
+
+# [extra-apps]       skipped by --minimal
+firefox thunderbird mpv libreoffice-fresh
+
+# [login]            only when no login screen is set up yet
+lightdm lightdm-slick-greeter
+
+# [bluetooth]        only when the computer has a Bluetooth adapter
+bluez bluez-utils blueman
